@@ -15,6 +15,7 @@ const browser = process.argv.includes('--librewolf') ? 'librewolf' : 'firefox';
 const executable = process.env.OPENCODE_FIREFOX_TEST_EXECUTABLE ?? executableCandidates(browser).find(fs.existsSync);
 if (!executable) throw Error('Test browser executable missing');
 const root = process.cwd();
+const hostNode = process.execPath.includes(String.fromCharCode(98,117,110)) ? "node" : process.execPath; // run the native host under Node even when this script runs under Bun
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-firefox-extension-'));
 const profile = path.join(fixture, 'profile'); fs.mkdirSync(profile);
 fs.writeFileSync(path.join(profile, 'user.js'), 'user_pref("browser.download.useDownloadDir",true);\nuser_pref("browser.download.dir",' + JSON.stringify(path.join(fixture, 'downloads')) + ');\nuser_pref("browser.download.folderList",2);\nuser_pref("browser.helperApps.neverAsk.saveToDisk","text/plain,application/octet-stream");\n');
@@ -23,24 +24,24 @@ fs.writeFileSync(path.join(profile, 'user.js'), 'user_pref("browser.download.use
 // QA profile, keeping its listener local. Production automation uses BiDi.
 if (browser === 'librewolf') fs.writeFileSync(path.join(profile, 'librewolf.overrides.cfg'), 'pref("devtools.debugger.remote-enabled", true);\npref("devtools.chrome.enabled", true);\npref("devtools.debugger.force-local", true);\npref("devtools.debugger.prompt-connection", false);\n');
 const source = path.join(fixture, 'extension'); fs.cpSync(path.join(root, 'extension-firefox'), source, { recursive: true });
-const host = 'com.opencode.browser.test' + randomBytes(4).toString('hex');
+const host = 'com.codex.browser.test' + randomBytes(4).toString('hex');
 const background = path.join(source, 'background.js');
-fs.writeFileSync(background, fs.readFileSync(background, 'utf8').replaceAll('com.opencode.browser.plugin', host));
+fs.writeFileSync(background, fs.readFileSync(background, 'utf8').replaceAll('com.codex.browser.plugin', host));
 const registry = path.join(fixture, 'registry'); fs.mkdirSync(registry);
 const runtimeDir = path.join(fixture, 'runtime');
-const env = { ...process.env, OPENCODE_BROWSER_PROFILE_REGISTRY_DIR: registry, OPENCODE_BROWSER_RUNTIME_DIR: runtimeDir, OPENCODE_BROWSER_MEMORY_DIR: path.join(fixture, 'memory'), AGENT_BROWSER_PROVIDER_DIR: path.join(fixture, 'providers'), OPENCODE_BROWSER_SEMANTIC_DIR: path.join(fixture, 'models') };
+const env = { ...process.env, CODEX_FIREFOX_PROFILE_REGISTRY_DIR: registry, CODEX_FIREFOX_RUNTIME_DIR: runtimeDir, CODEX_FIREFOX_MEMORY_DIR: path.join(fixture, 'memory'), AGENT_BROWSER_PROVIDER_DIR: path.join(fixture, 'providers'), CODEX_FIREFOX_SEMANTIC_DIR: path.join(fixture, 'models') };
 const { MemoryStore } = await import('../native-host/dist/memory/index.js');
-const fixtureMemory = new MemoryStore({ root: env.OPENCODE_BROWSER_MEMORY_DIR }); fixtureMemory.enable(); fixtureMemory.close();
+const fixtureMemory = new MemoryStore({ root: env.CODEX_FIREFOX_MEMORY_DIR }); fixtureMemory.enable(); fixtureMemory.close();
 if (browser === 'librewolf') {
   env.USERPROFILE = fixture; env.HOME = fixture;
   const overrides = path.join(fixture, '.librewolf'); fs.mkdirSync(overrides);
   fs.writeFileSync(path.join(overrides, 'librewolf.overrides.cfg'), fs.readFileSync(path.join(profile, 'librewolf.overrides.cfg'), 'utf8') + 'pref("librewolf.devHelpers", true);\n');
 }
 const launcher = path.join(fixture, process.platform === 'win32' ? 'native.cmd' : 'native.sh');
-const variables = ['OPENCODE_BROWSER_PROFILE_REGISTRY_DIR', 'OPENCODE_BROWSER_RUNTIME_DIR', 'OPENCODE_BROWSER_MEMORY_DIR', 'AGENT_BROWSER_PROVIDER_DIR', 'OPENCODE_BROWSER_SEMANTIC_DIR'];
-fs.writeFileSync(launcher, process.platform === 'win32' ? '@echo off\r\n' + variables.map(k => 'set "' + k + '=' + env[k] + '"').join('\r\n') + '\r\n"' + process.execPath + '" "' + path.join(root, 'native-host/dist/runtime.js') + '"\r\n' : '#!/bin/sh\n' + variables.map(k => 'export ' + k + '=' + JSON.stringify(env[k])).join('\n') + '\nexec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(path.join(root, 'native-host/dist/runtime.js')) + '\n', { mode: 0o700 });
+const variables = ['CODEX_FIREFOX_PROFILE_REGISTRY_DIR', 'CODEX_FIREFOX_RUNTIME_DIR', 'CODEX_FIREFOX_MEMORY_DIR', 'AGENT_BROWSER_PROVIDER_DIR', 'CODEX_FIREFOX_SEMANTIC_DIR'];
+fs.writeFileSync(launcher, process.platform === 'win32' ? '@echo off\r\n' + variables.map(k => 'set "' + k + '=' + env[k] + '"').join('\r\n') + '\r\n"' + hostNode + '" "' + path.join(root, 'native-host/dist/runtime.js') + '"\r\n' : '#!/bin/sh\n' + variables.map(k => 'export ' + k + '=' + JSON.stringify(env[k])).join('\n') + '\nexec ' + JSON.stringify(hostNode) + ' ' + JSON.stringify(path.join(root, 'native-host/dist/runtime.js')) + '\n', { mode: 0o700 });
 const manifest = path.join(fixture, 'native.json');
-fs.writeFileSync(manifest, JSON.stringify({ name: host, description: 'Disposable extension verification host', path: launcher, type: 'stdio', allowed_extensions: ['opencode-browser-plugin@quindart.com'] }));
+fs.writeFileSync(manifest, JSON.stringify({ name: host, description: 'Disposable extension verification host', path: launcher, type: 'stdio', allowed_extensions: ['codex-browser-plugin@showhoo.com'] }));
 let nativeKey, nativeFile, child, agent, profileId;
 const server = http.createServer((req, res) => {
   if (req.url === '/frame') { res.setHeader('Content-Type', 'text/html'); res.end('<p>Frame fixture</p><button id="frame-choice" onclick="document.querySelector(\'#frame-result\').textContent=event.isTrusted?\'Trusted frame\':\'Synthetic frame\'">Frame choose</button><input id="frame-name"><button id="frame-prompt" onclick="prompt(123)">Frame prompt</button><p id="frame-result">Ready</p><iframe src="/leaf"></iframe>'); return; }
@@ -67,14 +68,32 @@ try {
     const dir = path.join(fixture, '.mozilla/native-messaging-hosts'); fs.mkdirSync(dir, { recursive: true });
     nativeFile = path.join(dir, host + '.json'); fs.copyFileSync(manifest, nativeFile);
   }
-  child = spawn(process.execPath, [path.join(root, 'node_modules/web-ext/bin/web-ext.js'), 'run', '--source-dir', source, '--firefox', executable, '--firefox-profile', profile, '--keep-profile-changes', '--no-reload', '--no-input', '--no-config-discovery', '--verbose', ...(process.argv.includes('--visual') ? [] : ['--args=--headless']), '--args=--remote-debugging-port=' + port], { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  // Stock Firefox 160 removed the legacy RDP install path web-ext relies on
+  // (DebuggerTransport.onPacket is broken), and its WebDriver BiDi server leaks
+  // the single allowed session forever once any client disconnects. Installing
+  // through Marionette's Addon:Install avoids both: it never touches the BiDi
+  // session slot the native host's backend needs. Marionette always listens on
+  // 2828 (the marionette.port pref is not honoured for a fresh profile here).
+  // Firefox itself is spawned by scripts/start-test-firefox.mjs under Node:
+  // Bun's Windows spawn intermittently drops argv, which once produced a
+  // default-window zombie browser instead of the automation instance.
+  child = spawn('node', [path.join(root, 'scripts/start-test-firefox.mjs'), executable, profile, String(port), ...(process.argv.includes('--visual') ? ['--visual'] : [])], { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let logs = ''; for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { logs = (logs + data).slice(0, 20000); });
+  // Let the event loop run so Bun actually spawns the starter process before
+  // the synchronous installer call below freezes the loop for up to 60s.
+  await new Promise(resolve => setTimeout(resolve, 4000));
+  let installOut = '';
+  try { installOut = execFileSync('node', [path.join(root, 'scripts/install-addon-marionette.mjs'), '2828', source, 'codex-browser-plugin@showhoo\\.com|@temporary-addon'], { encoding: 'utf8', env, windowsHide: true }); }
+  catch (installError) { throw Error('Marionette extension install failed; browser output: ' + logs.slice(0, 1200)); }
+  const installed = JSON.parse(installOut.trim().split("\n").pop());
+  assert.equal(installed.ok, true, 'extension install failed: ' + installOut);
+  report.checks.push('unsigned extension installed via Marionette Addon:Install');
   let registration;
-  for (let i = 0; i < 100; i++) { const file = fs.readdirSync(registry).find(f => f.endsWith('.json')); if (file) { registration = JSON.parse(fs.readFileSync(path.join(registry, file), 'utf8')); break; } if (child.exitCode !== null) throw Error('Test browser exited: ' + logs); await new Promise(resolve => setTimeout(resolve, 300)); }
+  for (let i = 0; i < 250; i++) { const file = fs.readdirSync(registry).find(f => f.endsWith('.json')); if (file) { registration = JSON.parse(fs.readFileSync(path.join(registry, file), 'utf8')); break; } if (child.exitCode !== null) throw Error('Test browser exited: ' + logs); await new Promise(resolve => setTimeout(resolve, 300)); }
   if (!registration) throw Error('Native extension connection did not register: ' + logs);
   profileId = registration.profileId; assert.match(registration.browserName, /Firefox|LibreWolf/); report.checks.push('real extension and native messaging handshake');
   fs.mkdirSync(path.join(runtimeDir, 'firefox'), { recursive: true }); fs.writeFileSync(path.join(runtimeDir, 'firefox', profileId + '.json'), JSON.stringify({ endpoint: 'ws://127.0.0.1:' + port + '/session' }));
-  Object.assign(process.env, { OPENCODE_BROWSER_PROFILE_REGISTRY_DIR: registry });
+  Object.assign(process.env, { CODEX_FIREFOX_PROFILE_REGISTRY_DIR: registry });
   const { createBrowserAgent } = await import('../src/adapters/sdk/index.ts'); agent = createBrowserAgent();
   const sessionId = 'firefox-extension-verification';
   async function call(name, args) { const result = await agent.call(name, { profile: profileId, sessionId, ...args }); if (!result.ok) throw Error(name + ': ' + JSON.stringify(result)); return result; }

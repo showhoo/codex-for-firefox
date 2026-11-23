@@ -8,19 +8,19 @@ import { profileRegistryDir } from "../../src/shared/profile-registry.ts";
 
 test("provider-neutral environment names take precedence over legacy aliases", () => {
   const keys = [
-    "AGENT_BROWSER_PROFILE_REGISTRY_DIR", "OPENCODE_BROWSER_PROFILE_REGISTRY_DIR",
-    "AGENT_BROWSER_IPC_PATH", "OPENCODE_BROWSER_IPC_PATH",
-    "AGENT_BROWSER_INSTANCE_IPC_PATH", "OPENCODE_BROWSER_INSTANCE_IPC_PATH",
+    "AGENT_BROWSER_PROFILE_REGISTRY_DIR", "CODEX_FIREFOX_PROFILE_REGISTRY_DIR",
+    "AGENT_BROWSER_IPC_PATH", "CODEX_FIREFOX_IPC_PATH",
+    "AGENT_BROWSER_INSTANCE_IPC_PATH", "CODEX_FIREFOX_INSTANCE_IPC_PATH",
   ];
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   const neutralDir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-browser-neutral-env-"));
   try {
     process.env.AGENT_BROWSER_PROFILE_REGISTRY_DIR = neutralDir;
-    process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = `${neutralDir}-legacy`;
+    process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = `${neutralDir}-legacy`;
     process.env.AGENT_BROWSER_IPC_PATH = "neutral-ipc";
-    process.env.OPENCODE_BROWSER_IPC_PATH = "legacy-ipc";
+    process.env.CODEX_FIREFOX_IPC_PATH = "legacy-ipc";
     process.env.AGENT_BROWSER_INSTANCE_IPC_PATH = "neutral-instance";
-    process.env.OPENCODE_BROWSER_INSTANCE_IPC_PATH = "legacy-instance";
+    process.env.CODEX_FIREFOX_INSTANCE_IPC_PATH = "legacy-instance";
     assert.equal(profileRegistryDir(), neutralDir);
     assert.equal(defaultIpcPath(), "neutral-ipc");
     assert.equal(instanceIpcPath(), "neutral-instance");

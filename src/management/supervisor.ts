@@ -22,7 +22,7 @@ export function supervisorFiles(dir: string): FileChange[] {
 }
 export async function ensureManagedRelease(dir: string, version: string) {
   return withRuntimeLock(dir, async () => {
-    const destination = path.join(dir, "releases", version), root = path.join(destination, "node_modules/opencode-chromium");
+    const destination = path.join(dir, "releases", version), root = path.join(destination, "node_modules/codex-for-firefox");
     if (fs.existsSync(destination)) { validateRelease(root, version); return root; }
     const stage = path.join(dir, `bootstrap-${randomUUID()}`);
     fs.mkdirSync(stage, { recursive: true, mode: 0o700 });

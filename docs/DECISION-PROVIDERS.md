@@ -11,17 +11,17 @@ Overview reports local attempts, selected/abstained decisions, tests, response l
 For OpenRouter, make `OPENROUTER_API_KEY` available in the native host process environment, then run:
 
 ```sh
-opencode-chromium providers configure --provider jev --route openrouter --share-text
-opencode-chromium providers status
+codex-for-firefox providers configure --provider jev --route openrouter --share-text
+codex-for-firefox providers status
 ```
 
 For TypeSafe directly, use `--route typesafe` and `TYPESAFE_API_KEY`. An explicit `--key-env NAME` overrides the environment fallback. Preferences store only the variable name; direct keys are stored separately. Disable cloud calls with `providers configure --provider off`.
 
 OpenRouter uses its [documented Decisions endpoint](https://openrouter.ai/blog/tutorials/how-to-use-jev/). Its evaluated build is pinned to `typesafe/jev-1.13-20260917`; TypeSafe direct uses `jev-1.13.0`. Requests never silently switch services. Timeouts, unavailable credentials, invalid IDs, and low confidence preserve deterministic fallback results. The agent remains responsible for action sequences, browser-state checks, and approvals.
 
-OpenAI Luna is available through OpenRouter with model `openai/gpt-6-luna-decisions` and the same Decisions endpoint. Select **OpenAI Luna through OpenRouter** and save/test your connection. Existing provider choices stay unchanged on upgrade. CLI: `opencode-chromium providers configure --provider openai-decisions --route openrouter --share-text`.
+OpenAI Luna is available through OpenRouter with model `openai/gpt-6-luna-decisions` and the same Decisions endpoint. Select **OpenAI Luna through OpenRouter** and save/test your connection. Existing provider choices stay unchanged on upgrade. CLI: `codex-for-firefox providers configure --provider openai-decisions --route openrouter --share-text`.
 
-For direct OpenAI Platform access, select **OpenAI Luna · OpenAI Platform** and save/test an OpenAI API key. This uses OpenAI's Decisions API and model `gpt-6-luna`. The OpenAI and OpenRouter keys occupy separate private credential slots; switching services preserves both. CLI: `opencode-chromium providers configure --provider openai-decisions --route openai --share-text`. Screenshot sharing is separately opt-in and sends images to the selected service.
+For direct OpenAI Platform access, select **OpenAI Luna · OpenAI Platform** and save/test an OpenAI API key. This uses OpenAI's Decisions API and model `gpt-6-luna`. The OpenAI and OpenRouter keys occupy separate private credential slots; switching services preserves both. CLI: `codex-for-firefox providers configure --provider openai-decisions --route openai --share-text`. Screenshot sharing is separately opt-in and sends images to the selected service.
 
 Enable screenshot sharing separately in Settings or with `--share-images`. For an ambiguous page decision, at most one JPEG screenshot of the controlled tab is shared, bounded to 300 KB before base64 encoding. Capture and inference share the 1.5-second budget. Exact named matches never capture an image. Coalescing includes provider, model, page state, and tab identity; visual cache entries also include image identity. Revoking consent prevents sending new images. Validated candidate IDs and probabilities can only reorder existing targets; normal live checks and approvals remain authoritative.
 

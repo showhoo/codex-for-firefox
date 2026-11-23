@@ -34,7 +34,7 @@ export class McpWorker {
   constructor(root: string, args: string[], env: NodeJS.ProcessEnv, notify: (message: Message, worker: McpWorker) => void) {
     this.root = root;
     this.child = spawn(process.execPath, [path.join(root, "dist/adapters/mcp/server.js"), ...args], {
-      env: { ...env, OPENCODE_BROWSER_SUPERVISED: "1" }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true,
+      env: { ...env, CODEX_FIREFOX_SUPERVISED: "1" }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true,
     });
     const decode = lines(message => {
       const pending = typeof message.id === "number" && !message.method ? this.#pending.get(message.id) : undefined;

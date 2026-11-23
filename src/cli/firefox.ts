@@ -7,7 +7,7 @@ import { record } from "../shared/values.ts";
 
 export async function firefoxHealth(profileId: string) {
   const file = firefoxConfigPath(profileId);
-  if (!fs.existsSync(file)) return { profileId, configured: false, reachable: false, instruction: `Run opencode-chromium firefox configure --profile ${profileId} --port PORT, then launch that profile with --remote-debugging-port PORT.` };
+  if (!fs.existsSync(file)) return { profileId, configured: false, reachable: false, instruction: `Run codex-for-firefox firefox configure --profile ${profileId} --port PORT, then launch that profile with --remote-debugging-port PORT.` };
   const endpoint = validateEndpoint(record(JSON.parse(fs.readFileSync(file, "utf8")) as unknown).endpoint);
   const url = new URL(endpoint);
   const reachable = await new Promise<boolean>(resolve => {

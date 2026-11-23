@@ -31,11 +31,11 @@ test("custom executable discovery distinguishes installations from stale configu
       installed: process.platform !== "linux", supported: process.platform !== "linux",
     });
     expect(rows.find(row => row.id === "claude-code")?.installed).toBe(false);
-    set("OPENCODE_BROWSER_BRAVE_EXECUTABLE", binary);
-    set("OPENCODE_BROWSER_BRAVE_USER_DATA_DIR", path.join(root, "browser-profile"));
+    set("CODEX_FIREFOX_BRAVE_EXECUTABLE", binary);
+    set("CODEX_FIREFOX_BRAVE_USER_DATA_DIR", path.join(root, "browser-profile"));
     expect(executableCandidates("brave")).toEqual([binary]);
     expect(browserUserDataRoot("brave")).toBe(path.join(root, "browser-profile"));
-    process.env.OPENCODE_BROWSER_BRAVE_EXECUTABLE = path.join(root, "absent");
+    process.env.CODEX_FIREFOX_BRAVE_EXECUTABLE = path.join(root, "absent");
     expect(executableCandidates("brave")).toEqual([]);
   } finally {
     for (const [key, value] of Object.entries(values)) if (value === undefined) delete process.env[key]; else process.env[key] = value;

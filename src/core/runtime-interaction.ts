@@ -236,7 +236,7 @@ export class RuntimeInteraction extends RuntimeFoundation {
 
   async failure(sessionId: string, error: unknown, extra: Record<string, unknown> = {}) {
     const fields = record(error);
-    if (!fields.recovery && ["BROWSER_HOST_UNRESPONSIVE", "BROWSER_HOST_ACCESS_DENIED"].includes(String(fields.code)) && process.env.OPENCODE_BROWSER_SKIP_RECOVERY !== "1") {
+    if (!fields.recovery && ["BROWSER_HOST_UNRESPONSIVE", "BROWSER_HOST_ACCESS_DENIED"].includes(String(fields.code)) && process.env.CODEX_FIREFOX_SKIP_RECOVERY !== "1") {
       const recovery = await runRecoveryDoctor(this.sessions.get(sessionId)?.profileId);
       Object.assign(error instanceof Error ? error : {}, { recovery });
     }

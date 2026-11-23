@@ -12,14 +12,14 @@ const packageVersion = JSON.parse(readFileSync(path.join(root, "package.json"), 
 test("normal response metadata contains only the useful plugin version", () => {
   assert.deepEqual(responseMetadata(), { pluginVersion: packageVersion });
   for (const key of ["protocolVersion", "schemaVersion", "capabilityVersion"]) assert.equal(key in contractMetadata(), false);
-  const old = JSON.stringify({ plugin: "opencode-browser-plugin", pluginVersion: packageVersion, protocolVersion: "1", schemaVersion: "1", capabilityVersion: "1" });
-  assert.ok(old.length - JSON.stringify(responseMetadata()).length > 100);
+  const old = JSON.stringify({ plugin: "codex-browser-plugin", pluginVersion: packageVersion, protocolVersion: "1", schemaVersion: "1", capabilityVersion: "1" });
+  assert.ok(old.length - JSON.stringify(responseMetadata()).length > 90);
 });
 
 test("contract metadata omits null component versions but keeps overrides", () => {
   assert.equal(Object.hasOwn(contractMetadata(), "extensionVersion"), false);
   assert.equal(Object.hasOwn(contractMetadata(), "nativeHostVersion"), false);
-  assert.equal(contractMetadata().plugin, "opencode-browser-plugin");
+  assert.equal(contractMetadata().plugin, "codex-browser-plugin");
   assert.equal(contractMetadata().pluginVersion, packageVersion);
   assert.equal(contractMetadata({ extensionVersion: "1.0" }).extensionVersion, "1.0");
   assert.equal(contractMetadata({ nativeHostVersion: "2.0" }).nativeHostVersion, "2.0");

@@ -1,13 +1,13 @@
 {
-  "name": "opencode-browser-plugin",
+  "name": "codex-browser-plugin",
   "version": "2.0.5",
-  "description": "Automate Chromium and Firefox browsers through named profiles with four compact browser tools.",
+  "description": "Automate Firefox through named profiles with four compact browser tools.",
   "author": {
-    "name": "Quindart",
-    "url": "https://github.com/Quindart-com"
+    "name": "Codex for Firefox contributors",
+    "url": "https://github.com/showhoo/codex-for-firefox"
   },
-  "repository": "https://github.com/Quindart-com/opencode-chromium",
-  "homepage": "https://github.com/Quindart-com/opencode-chromium#readme",
+  "repository": "https://github.com/showhoo/codex-for-firefox",
+  "homepage": "https://github.com/showhoo/codex-for-firefox#readme",
   "license": "MIT",
   "keywords": [
     "browser",
@@ -28,9 +28,9 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/Quindart-com/opencode-chromium",
-    "privacyPolicyURL": "https://github.com/Quindart-com/opencode-chromium/blob/master/docs/PRIVACY.md",
-    "termsOfServiceURL": "https://github.com/Quindart-com/opencode-chromium/blob/master/LICENSE",
+    "websiteURL": "https://github.com/showhoo/codex-for-firefox",
+    "privacyPolicyURL": "https://github.com/showhoo/codex-for-firefox/blob/master/docs/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/showhoo/codex-for-firefox/blob/master/LICENSE",
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg",
     "brandColor": "#2563EB",

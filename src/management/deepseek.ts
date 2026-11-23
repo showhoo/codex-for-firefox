@@ -7,7 +7,7 @@ export function deepSeekManaged(before: string): boolean {
     const insert = isMap(row) ? row.get("insert") : null;
     return isSeq(insert) ? insert.items : [row];
   });
-  return rows.some(row => isMap(row) && ["mcp-browser", "mcp-opencode-browser-plugin"].includes(String(row.get("id"))) && String(row.get("disabled")) !== "true");
+  return rows.some(row => isMap(row) && ["mcp-browser", "mcp-codex-browser-plugin"].includes(String(row.get("id"))) && String(row.get("disabled")) !== "true");
 }
 
 /** Edit a Cordis patch without evaluating !!js expressions or rewriting other rows. */
@@ -24,7 +24,7 @@ export function planDeepSeek(before: string, serverPath: string, interpreter: st
       [{ row, index, parent: null as YAMLSeq | null, nestedIndex: 0 }];
   });
   const owned = candidates.filter(({ row }) =>
-    isMap(row) && ["mcp-browser", "mcp-opencode-browser-plugin"].includes(String(row.get("id"))));
+    isMap(row) && ["mcp-browser", "mcp-codex-browser-plugin"].includes(String(row.get("id"))));
   if (owned.length > 1) throw new Error("Duplicate DeepSeek browser rows require manual migration; no files changed");
   const entry = owned[0];
   if (remove) {
@@ -53,8 +53,8 @@ export function planDeepSeek(before: string, serverPath: string, interpreter: st
     config.delete("url");
     if (!config.has("toolCallTimeoutMs")) config.set("toolCallTimeoutMs", 120000);
   } else {
-    doc.contents.add({ insert: [{ id: "mcp-opencode-browser-plugin", name: "@deepseek-ai/dsh-mcp-client",
-      config: { serverName: "opencode-browser-plugin", transport: "stdio", command: interpreter,
+    doc.contents.add({ insert: [{ id: "mcp-codex-browser-plugin", name: "@deepseek-ai/dsh-mcp-client",
+      config: { serverName: "codex-browser-plugin", transport: "stdio", command: interpreter,
         args: [serverPath], toolCallTimeoutMs: 120000 } }] });
   }
   return doc.toString();

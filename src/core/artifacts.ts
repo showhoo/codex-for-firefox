@@ -13,9 +13,9 @@ function safeSegment(value: string) {
 }
 
 function defaultArtifactRoot() {
-  const configured = process.env.AGENT_BROWSER_ARTIFACT_DIR ?? process.env.OPENCODE_BROWSER_ARTIFACT_DIR;
+  const configured = process.env.AGENT_BROWSER_ARTIFACT_DIR ?? process.env.CODEX_FIREFOX_ARTIFACT_DIR;
   if (configured) return path.resolve(configured);
-  return path.join(os.tmpdir(), "opencode-browser-plugin-artifacts", String(process.pid));
+  return path.join(os.tmpdir(), "codex-browser-plugin-artifacts", String(process.pid));
 }
 
 function extensionForMime(mimeType: string) {

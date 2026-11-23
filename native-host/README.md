@@ -8,7 +8,7 @@ Run locally with:
 bun native-host/src/host.js
 ```
 
-Each connected profile has its own local IPC endpoint and live registry entry. New settings use `AGENT_BROWSER_*`; `OPENCODE_BROWSER_*` remains a lower-priority compatibility alias. Snowflake-default retrieval, explicit lexical/auto alternatives, and Qwen deep retrieval cache under `AGENT_BROWSER_SEMANTIC_DIR`. Optional visual detection caches under `AGENT_BROWSER_VISUAL_DIR`.
+Each connected profile has its own local IPC endpoint and live registry entry. New settings use `AGENT_BROWSER_*`; `CODEX_FIREFOX_*` remains a lower-priority compatibility alias. Snowflake-default retrieval, explicit lexical/auto alternatives, and Qwen deep retrieval cache under `AGENT_BROWSER_SEMANTIC_DIR`. Optional visual detection caches under `AGENT_BROWSER_VISUAL_DIR`.
 
 The setup command writes browser-specific native messaging manifests:
 

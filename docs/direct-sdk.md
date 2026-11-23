@@ -1,8 +1,8 @@
 # Direct SDK adapters
 
 ```js
-import { createBrowserAgent } from "opencode-chromium/sdk";
-import { openAITools } from "opencode-chromium/sdk";
+import { createBrowserAgent } from "codex-for-firefox/sdk";
+import { openAITools } from "codex-for-firefox/sdk";
 
 const agent = createBrowserAgent();
 const openaiTools = openAITools({ runtime: agent.runtime });

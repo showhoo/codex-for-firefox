@@ -161,7 +161,7 @@ export class BrowserHostClient {
         this.#settle(id, () => reject(new Error(`Timed out waiting for browser host response to ${method}`)));
       }, timeoutMs);
       this.#pending.set(id, { method, resolve, reject, timeout });
-      writeFrame(socket, { jsonrpc: "2.0", method, params: { ...params, deadlineAt: record(params).deadlineAt ?? Date.now() + Math.max(1, timeoutMs - Math.min(1000, timeoutMs / 5)) }, id, clientVersion: PLUGIN_VERSION, clientInfo: browserClientIdentity(), coordinated: process.env.OPENCODE_BROWSER_COORDINATED === "1" }).catch((error) => {
+      writeFrame(socket, { jsonrpc: "2.0", method, params: { ...params, deadlineAt: record(params).deadlineAt ?? Date.now() + Math.max(1, timeoutMs - Math.min(1000, timeoutMs / 5)) }, id, clientVersion: PLUGIN_VERSION, clientInfo: browserClientIdentity(), coordinated: process.env.CODEX_FIREFOX_COORDINATED === "1" }).catch((error) => {
         this.#settle(id, () => reject(error));
         this.#disconnect(error);
       });
@@ -292,7 +292,7 @@ export async function listBrowserProfiles(options: ProfileOptions = {}) {
       const timedOut = failures.some(error => error instanceof Error && /Timed out/.test(error.message));
       if (denied || timedOut) throw new BrowserRuntimeError(denied ?
         "A browser host is registered, but this process cannot access it. Allow the local host connection or run the MCP server outside the restricted sandbox; reinstalling the extension will not grant access." :
-        "A browser host is registered but did not answer its status probe. Run opencode-chromium doctor --repair-runtime --json, then retry; if it persists, reconnect the extension.",
+        "A browser host is registered but did not answer its status probe. Run codex-for-firefox doctor --repair-runtime --json, then retry; if it persists, reconnect the extension.",
       { code: denied ? "BROWSER_HOST_ACCESS_DENIED" : "BROWSER_HOST_UNRESPONSIVE", retryable: !denied, uncertain: false });
     }
     profiles.sort((first, second) => String(first.profileLabel ?? first.profileId).localeCompare(String(second.profileLabel ?? second.profileId)));
@@ -343,7 +343,7 @@ export async function browserRequest(method: string, params: Record<string, unkn
     return await client.request(method, creationRequestId ? { ...params, creationRequestId } : params, options);
   } catch (error) {
     invalidateBrowserProfileCache();
-    if (options.recover !== false && process.env.OPENCODE_BROWSER_SKIP_RECOVERY !== "1" && transportFailure(error)) {
+    if (options.recover !== false && process.env.CODEX_FIREFOX_SKIP_RECOVERY !== "1" && transportFailure(error)) {
       const recovery = await runRecoveryDoctor(profile?.profileId ?? requestedProfileId);
       if (method === "createTab" && before) {
         try {

@@ -30,11 +30,11 @@ test("memory tools expose inspection-ready schemas", async () => {
 
 test("MCP and OpenCode adapters gate memory tools by the environment", async () => {
   const { memoryEnabledForServer } = await import("../../src/memory/index.ts");
-  const previous = process.env.OPENCODE_BROWSER_MEMORY;
-  process.env.OPENCODE_BROWSER_MEMORY = "0";
+  const previous = process.env.CODEX_FIREFOX_MEMORY;
+  process.env.CODEX_FIREFOX_MEMORY = "0";
   assert.equal(memoryEnabledForServer(), false);
-  process.env.OPENCODE_BROWSER_MEMORY = "1";
+  process.env.CODEX_FIREFOX_MEMORY = "1";
   assert.equal(memoryEnabledForServer(), true);
-  if (previous === undefined) delete process.env.OPENCODE_BROWSER_MEMORY;
-  else process.env.OPENCODE_BROWSER_MEMORY = previous;
+  if (previous === undefined) delete process.env.CODEX_FIREFOX_MEMORY;
+  else process.env.CODEX_FIREFOX_MEMORY = previous;
 });

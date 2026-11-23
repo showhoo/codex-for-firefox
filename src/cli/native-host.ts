@@ -50,7 +50,7 @@ function parseArgs(argv: string[]) {
       continue;
     }
     // Register an already-installed launcher instead of writing a wrapper that
-    // pins this checkout. `opencode-chromium link` uses this so the browser
+    // pins this checkout. `codex-for-firefox link` uses this so the browser
     // registration survives every future branch switch and version change.
     if (arg === "--host-path") {
       args.hostPath = path.resolve(requiredValue(++i));
@@ -70,7 +70,7 @@ function parseArgs(argv: string[]) {
     throw new Error(`Unknown argument: ${arg}`);
   }
   if (args.extensionIds.length === 0) {
-    const env = process.env.AGENT_BROWSER_EXTENSION_ID ?? process.env.OPENCODE_BROWSER_EXTENSION_ID;
+    const env = process.env.AGENT_BROWSER_EXTENSION_ID ?? process.env.CODEX_FIREFOX_EXTENSION_ID;
     if (env) args.extensionIds = env.split(",").map((id) => id.trim()).filter(Boolean);
   }
   if (args.extensionIds.length === 0 && !args.auto) {
@@ -78,7 +78,7 @@ function parseArgs(argv: string[]) {
     const configured = Array.isArray(config?.extensionIds) ? config.extensionIds : typeof config?.extensionId === "string" ? [config.extensionId] : [];
     args.extensionIds = configured.filter((id: unknown): id is string => typeof id === "string" && id.length > 0);
   }
-  if (args.extensionIds.length === 0 && !args.auto && !args.browsers?.every((browser: string) => BROWSERS[browser]?.engine === "gecko")) throw new Error("Missing --extension-id, OPENCODE_BROWSER_EXTENSION_ID, or --auto");
+  if (args.extensionIds.length === 0 && !args.auto && !args.browsers?.every((browser: string) => BROWSERS[browser]?.engine === "gecko")) throw new Error("Missing --extension-id, CODEX_FIREFOX_EXTENSION_ID, or --auto");
   args.browsers ??= ["chrome"];
   for (const browser of args.browsers) {
     if (!BROWSERS[browser]) throw new Error(`Unsupported browser: ${browser}`);
@@ -121,7 +121,7 @@ function detectExtensionIds(browser: string): string[] {
         const value = record(extension);
         const name = String(record(value.manifest).name ?? "");
         const extensionPath = String(value.path ?? "");
-        if (/opencode-browser-plugin|opencode-chromium/i.test(name) || /opencode-browser-plugin|opencode-chromium/i.test(extensionPath) || /Opencode-Plugins/i.test(extensionPath)) {
+        if (/codex-browser-plugin|codex-for-firefox/i.test(name) || /codex-browser-plugin|codex-for-firefox/i.test(extensionPath) || /Opencode-Plugins/i.test(extensionPath)) {
           ids.add(id);
         }
       }
@@ -133,7 +133,7 @@ function detectExtensionIds(browser: string): string[] {
 
 function writeWrapper(targetDir: string, launcherPath: string) {
   const windows = process.platform === "win32", node = chooseNodeRuntime().execPath;
-  const wrapperPath = path.join(targetDir, windows ? "opencode-browser-host.cmd" : "opencode-browser-host");
+  const wrapperPath = path.join(targetDir, windows ? "codex-firefox-host.cmd" : "codex-firefox-host");
   fs.writeFileSync(wrapperPath, windows
     ? `@echo off\r\n"${node}" "${launcherPath}"\r\n`
     : `#!/usr/bin/env sh\nexec "${node}" "${launcherPath}"\n`, { encoding: "utf8", mode: windows ? undefined : 0o755 });
@@ -164,18 +164,18 @@ function writeManifest({ browser, extensionIds, hostPath, targetDir }: { browser
 // Plan host files and registry entries before setup applies any changes.
 export function planNativeHosts(targetDir = runtimeDir()) {
   const changes: FileChange[] = [], registry: RegistryChange[] = [], seen = new Set<string>();
-  const hostPath = path.join(targetDir, process.platform === "win32" ? "opencode-browser-host.cmd" : "opencode-browser-host");
+  const hostPath = path.join(targetDir, process.platform === "win32" ? "codex-firefox-host.cmd" : "codex-firefox-host");
   const runtime = chooseNodeRuntime(), node = runtime.execPath;
   const wrapper = process.platform === "win32" ? `@echo off\r\n"${node}" "${path.join(targetDir, "host.mjs")}"\r\n` : `#!/usr/bin/env sh\nexec "${node}" "${path.join(targetDir, "host.mjs")}"\n`;
   const add = (filePath: string, after: string) => changes.push({ filePath, before: fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf8") : null, after });
   add(hostPath, wrapper);
   for (const browser of installedBrowsers()) {
     const ids = resolveExtensionIds({ browser, targetDir }).extensionIds;
-    if (!ids.length && BROWSERS[browser]?.engine !== "gecko") ids.push("hdljmmpfnhojebplbbgdgejoobmjcbml");
+    // No Chrome Web Store listing for this fork; Chromium browsers require explicit extension IDs.
     const id = BROWSERS[browser]?.engine === "gecko" ? "firefox" : browser;
     const filePath = process.platform === "win32" ? path.join(targetDir, `${HOST_NAME}.${id}.json`) : path.join(nativeMessagingDir(browser) ?? targetDir, `${HOST_NAME}.json`);
     if (seen.has(filePath)) continue; seen.add(filePath);
-    add(filePath, JSON.stringify({ name: HOST_NAME, description: "OpenCode Browser native messaging host", path: hostPath, type: "stdio", ...(BROWSERS[browser]?.engine === "gecko" ? { allowed_extensions: [FIREFOX_EXTENSION_ID] } : { allowed_origins: ids.map(value => `chrome-extension://${value}/`) }) }, null, 2) + "\n");
+    add(filePath, JSON.stringify({ name: HOST_NAME, description: "Codex for Firefox native messaging host", path: hostPath, type: "stdio", ...(BROWSERS[browser]?.engine === "gecko" ? { allowed_extensions: [FIREFOX_EXTENSION_ID] } : { allowed_origins: ids.map(value => `chrome-extension://${value}/`) }) }, null, 2) + "\n");
     if (process.platform === "win32") registry.push({ key: requiredRegistryKey(browser), before: registryManifestPath(browser), after: filePath });
   }
   return { changes, registry, hostPath, warnings: runtime.warning ? [runtime.warning] : [] as string[] };

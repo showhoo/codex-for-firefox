@@ -3,7 +3,7 @@ import { test } from "bun:test";
 import { createOpenCodeSetup } from "../../src/adapters/opencode/index.ts";
 import { mcpImageContent, sanitizeImagePayloads } from "../../src/adapters/mcp/server.ts";
 
-process.env.OPENCODE_BROWSER_MEMORY = "0";
+process.env.CODEX_FIREFOX_MEMORY = "0";
 
 const INLINE_SHOT = { mimeType: "image/png", base64: Buffer.from("hi").toString("base64"), fullPage: false, bytes: 2 };
 const ARTIFACT_SHOT = { artifactId: "abc", uri: "browser://sessions/s/artifacts/abc", mimeType: "image/png", size: 2 };

@@ -20,7 +20,7 @@ rpc.register("getInfo", async () => {
     const profile = await profileMetadata();
     return {
         id: chrome.runtime.id,
-        name: "opencode-browser-plugin",
+        name: "codex-browser-plugin",
         version: chrome.runtime.getManifest().version,
         type: "extension",
         engine: IS_FIREFOX ? "gecko" : "chromium",

@@ -11,4 +11,4 @@ export type HarnessId = HarnessTarget | "opencode-mcp";
 export const harnessTargets = Object.keys(harnessDefinitions) as HarnessTarget[];
 export const harnessClients = [...harnessTargets, "opencode-mcp"] as const;
 export const harnessLabels = { ...Object.fromEntries(harnessTargets.map(id => [id, harnessDefinitions[id].label])) as Record<HarnessTarget, string>, claude: "Claude", mcp: "MCP client", sdk: "JavaScript / CLI" };
-export const harnessEnv = (id: HarnessTarget, kind: "EXECUTABLE" | "CONFIG") => "OPENCODE_BROWSER_" + id.replaceAll("-", "_").toUpperCase() + "_" + kind;
+export const harnessEnv = (id: HarnessTarget, kind: "EXECUTABLE" | "CONFIG") => "CODEX_FIREFOX_" + id.replaceAll("-", "_").toUpperCase() + "_" + kind;

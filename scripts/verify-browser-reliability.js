@@ -203,7 +203,7 @@ try {
   assert.match(protectedDisconnect.error, /Finish browser work/);
   let toolListChanges = 0;
   const runtimeDir = path.join(fixture.fixture, "runtime");
-  const mcpEnv = { ...process.env, OPENCODE_BROWSER_RUNTIME_DIR: runtimeDir, OPENCODE_BROWSER_MEMORY: "0", AGENT_BROWSER_SESSION_ID: "connection-control-fixture",
+  const mcpEnv = { ...process.env, CODEX_FIREFOX_RUNTIME_DIR: runtimeDir, CODEX_FIREFOX_MEMORY: "0", AGENT_BROWSER_SESSION_ID: "connection-control-fixture",
     CODEX_HOME: path.join(fixture.fixture, "codex"), DSH_HOME: path.join(fixture.fixture, "dsh"), XDG_CONFIG_HOME: path.join(fixture.fixture, ".config"), CLAUDE_CONFIG_DIR: path.join(fixture.fixture, "claude") };
   mcp = new McpWorker(process.cwd(), [], mcpEnv, message => { if (message.method === "notifications/tools/list_changed") toolListChanges++; });
   await mcp.initialize({ protocolVersion: "2026-07-28", capabilities: {}, clientInfo: { name: "codex-control-fixture", version: "1.0" } });

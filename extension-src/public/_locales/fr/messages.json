@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "opencode-chromium"
+    "message": "Codex for Firefox"
   },
   "extensionDescription": {
-    "message": "Connectez OpenCode, Codex et les agents MCP au navigateur pour chercher, remplir des formulaires et capturer des pages."
+    "message": "Connectez Codex, OpenCode et les agents MCP à Firefox : recherche, formulaires, captures et mémoire locale."
   },
   "connected": {
     "message": "Pont connecté"
@@ -1377,7 +1377,7 @@
     "message": "Le catalogue personnalisé n’a pas pu être chargé. Les modèles intégrés restent disponibles."
   },
   "bridgeRequired": {
-    "message": "Exécutez opencode-chromium setup --all une fois pour installer le contrôleur de mise à jour stable."
+    "message": "Exécutez codex-for-firefox setup --all une fois pour installer le contrôleur de mise à jour stable."
   },
   "runtimeDraining": {
     "message": "Les nouvelles connexions utilisent le runtime mis à jour. Les sessions existantes se terminent avec leur version actuelle."

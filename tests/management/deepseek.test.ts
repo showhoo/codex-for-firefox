@@ -29,7 +29,7 @@ test("DeepSeek installs an MCP client row in an empty patch and removes only tha
   expect(parseDocument(planConfiguration(after, { ...options, action: "uninstall" })).toJS()).toEqual([]);
 });
 test("DeepSeek rejects malformed or duplicate owned rows", () => {
-  for (const before of ["{broken", "{}", "- id: mcp-browser\n  config: []", "- id: mcp-browser\n- id: mcp-opencode-browser-plugin\n"]) {
+  for (const before of ["{broken", "{}", "- id: mcp-browser\n  config: []", "- id: mcp-browser\n- id: mcp-codex-browser-plugin\n"]) {
     expect(() => planConfiguration(before, options)).toThrow();
   }
 });

@@ -18,9 +18,9 @@ for (const relative of [plugin.skills, plugin.mcpServers, plugin.interface.logo]
   const resolved = path.resolve(root, relative);
   if (!resolved.startsWith(root + path.sep) || !fs.existsSync(resolved)) metadataErrors.push(`Native Codex plugin resource is missing or outside the package: ${relative}`);
 }
-if (packageJson.name !== "opencode-chromium") metadataErrors.push(`Unexpected package name: ${packageJson.name}`);
+if (packageJson.name !== "codex-for-firefox") metadataErrors.push(`Unexpected package name: ${packageJson.name}`);
 if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(packageJson.version ?? "")) metadataErrors.push(`Invalid package version: ${packageJson.version}`);
-if (packageJson.repository?.url !== "git+https://github.com/Quindart-com/opencode-chromium.git") metadataErrors.push("Repository metadata must point to the canonical GitHub repository");
+if (packageJson.repository?.url !== "git+https://github.com/showhoo/codex-for-firefox.git") metadataErrors.push("Repository metadata must point to the canonical GitHub repository");
 if (packageJson.publishConfig?.access !== "public") metadataErrors.push("Package must be configured for public npm access");
 if (packageJson.publishConfig?.registry !== "https://registry.npmjs.org") metadataErrors.push("Package must publish to the public npm registry");
 const browserContract = packageJson.browserContractVersion, supportedBrowserContracts = packageJson.supportedBrowserContractVersions;
@@ -29,8 +29,8 @@ if (!Number.isSafeInteger(browserContract) || browserContract < 1 || !Array.isAr
   !supportedBrowserContracts.includes(browserContract) || browserContract > 1 && !supportedBrowserContracts.includes(browserContract - 1)) {
   metadataErrors.push("Browser runtime must support the current and immediately previous extension contracts");
 }
-if (packageJson.bin?.["opencode-chromium"] !== "./dist/cli/index.js") metadataErrors.push("Canonical CLI binary is missing");
-if (packageJson.bin?.["opencode-chromium-mcp"] !== "./dist/adapters/mcp/server.js") metadataErrors.push("Canonical MCP binary is missing");
+if (packageJson.bin?.["codex-for-firefox"] !== "./dist/cli/index.js") metadataErrors.push("Canonical CLI binary is missing");
+if (packageJson.bin?.["codex-for-firefox-mcp"] !== "./dist/adapters/mcp/server.js") metadataErrors.push("Canonical MCP binary is missing");
 if ((packageJson.exports?.["./server"]?.import ?? packageJson.exports?.["./server"]) !== "./dist/adapters/opencode/index.js") metadataErrors.push("opencode ./server export is missing");
 if (metadataErrors.length > 0) throw new Error(metadataErrors.join("\n"));
 const required = [
@@ -47,10 +47,10 @@ const required = [
   "extension-firefox/manifest.json",
   "native-host/dist/runtime.js",
   "native-host/dist/memory/profile-stats.js",
-  "skills/opencode-browser-plugin/SKILL.md",
-  "skills/opencode-browser-plugin/scripts/diagnose-mcp.mjs",
-  "skills/opencode-browser-plugin/references/recovery.md",
-  "skills/opencode-browser-plugin/agents/openai.yaml",
+  "skills/codex-browser-plugin/SKILL.md",
+  "skills/codex-browser-plugin/scripts/diagnose-mcp.mjs",
+  "skills/codex-browser-plugin/references/recovery.md",
+  "skills/codex-browser-plugin/agents/openai.yaml",
 ];
 for (const relative of required) if (!fs.existsSync(path.join(root, relative))) throw new Error(`Build/package file is missing: ${relative}`);
 

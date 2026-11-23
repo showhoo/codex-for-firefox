@@ -18,6 +18,6 @@ test("packaged MCP help starts through a linked installation directory", () => {
   const fixture = linkedInstall();
   try {
     const output = execFileSync("node", [path.join(fixture.alias, "dist/adapters/mcp/server.js"), "--help"], { encoding: "utf8", timeout: 15000, windowsHide: true });
-    expect(output).toContain("Usage: opencode-chromium-mcp");
+    expect(output).toContain("Usage: codex-for-firefox-mcp");
   } finally { fixture.close(); }
 });

@@ -83,7 +83,7 @@ test("redaction and structured logging keep secrets out of diagnostics", () => {
   const logger = createLogger({ sink: { write(value) { line += value; } }, clock: () => "now" });
   logger.info("test", { password: "secret", safe: true });
   assert.doesNotMatch(line, /secret/);
-  assert.match(line, /opencode-browser-plugin/);
+  assert.match(line, /codex-browser-plugin/);
 });
 
 test("retry backoff is bounded and deterministic when jitter is disabled", async () => {
@@ -95,5 +95,5 @@ test("retry backoff is bounded and deterministic when jitter is disabled", async
     return "ok";
   }, { action: "assert", retries: 1, delay: () => 0, sleep: async () => {} });
   assert.deepEqual(result, { value: "ok", attempts: 2 });
-  assert.deepEqual(contractMetadata({ extensionVersion: "1.0" }).plugin, "opencode-browser-plugin");
+  assert.deepEqual(contractMetadata({ extensionVersion: "1.0" }).plugin, "codex-browser-plugin");
 });

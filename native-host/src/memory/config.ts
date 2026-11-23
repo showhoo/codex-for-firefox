@@ -9,9 +9,9 @@ import { managedDatabase,prepareRows,sqlProjection,type Database } from "./datab
 const PRODUCT_DIR = PRODUCT.pluginId;
 const MEMORY_DIR = "action-memory";
 
-export const MEMORY_ENV_DIR = "OPENCODE_BROWSER_MEMORY_DIR";
-export const MEMORY_ENV_FORCE = "OPENCODE_BROWSER_MEMORY";
-export const MEMORY_ENV_EMBED = "OPENCODE_BROWSER_MEMORY_EMBED";
+export const MEMORY_ENV_DIR = "CODEX_FIREFOX_MEMORY_DIR";
+export const MEMORY_ENV_FORCE = "CODEX_FIREFOX_MEMORY";
+export const MEMORY_ENV_EMBED = "CODEX_FIREFOX_MEMORY_EMBED";
 
 export const SCHEMA_VERSION = 3;
 export const DEFAULT_QUOTA_BYTES = 100 * 1024 * 1024;
@@ -69,7 +69,7 @@ export const WRITER_QUEUE_CAPACITY = 1024;
 export const WRITER_FLUSH_MS = 500;
 export const EMBED_BATCH_SIZE = 16;
 
-export const STORAGE_PROFILE = "opencode-browser-plugin/action-memory/v1/sqlite+float32-cosine";
+export const STORAGE_PROFILE = "codex-browser-plugin/action-memory/v1/sqlite+float32-cosine";
 
 export function memoryRootDir() {
   if (process.env[MEMORY_ENV_DIR]) return path.resolve(process.env[MEMORY_ENV_DIR]);

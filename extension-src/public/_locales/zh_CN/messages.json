@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "opencode-chromium"
+    "message": "Codex for Firefox"
   },
   "extensionDescription": {
-    "message": "将 OpenCode、Codex 和 MCP 智能体连接到浏览器，搜索网页、填写表单、截图并使用本地操作记忆。"
+    "message": "将 Codex、OpenCode 与 MCP 编程代理接入 Firefox：搜索网页、填写表单、截图并使用本地动作记忆。"
   },
   "connected": {
     "message": "桥接已连接"
@@ -1377,7 +1377,7 @@
     "message": "无法加载自定义模型目录。内置模型仍然可用。"
   },
   "bridgeRequired": {
-    "message": "请运行一次 opencode-chromium setup --all，以安装稳定更新控制器。"
+    "message": "请运行一次 codex-for-firefox setup --all，以安装稳定更新控制器。"
   },
   "runtimeDraining": {
     "message": "新连接使用更新后的运行时。现有会话会继续使用当前版本直至结束。"

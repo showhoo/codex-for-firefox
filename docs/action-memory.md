@@ -12,12 +12,12 @@ construction**.
 ## Enable or disable
 
 ```powershell
-opencode-chromium memory enable     # opt in (off by default)
-opencode-chromium memory status     # inspect state and success statistics
-opencode-chromium memory pause      # pause capture, keep the store
-opencode-chromium memory resume     # resume capture
-opencode-chromium memory disable    # stop capture, keep the store
-opencode-chromium memory delete --yes  # destroy the store (and its WAL)
+codex-for-firefox memory enable     # opt in (off by default)
+codex-for-firefox memory status     # inspect state and success statistics
+codex-for-firefox memory pause      # pause capture, keep the store
+codex-for-firefox memory resume     # resume capture
+codex-for-firefox memory disable    # stop capture, keep the store
+codex-for-firefox memory delete --yes  # destroy the store (and its WAL)
 ```
 
 `enable` initializes the SQLite store and verifies read/write before enabling
@@ -140,15 +140,15 @@ longer.
   new captures pause and status reports `quota_reached`.
 - **Power user mode** — `power_user` unlocks a quota slider from 256 MB up to
   **10 GB**. The database can get large in this mode.
-- Manual: `opencode-chromium memory prune [--days N]`, `memory config set
+- Manual: `codex-for-firefox memory prune [--days N]`, `memory config set
   quota_bytes|purge_days|power_user`.
 
 ## Search
 
 ```powershell
-opencode-chromium memory search "submit my order on the shopping site"
-opencode-chromium memory search "checkout" --k 10 --kind chain
-opencode-chromium memory search "stripe" --hostname checkout.stripe.com --json
+codex-for-firefox memory search "submit my order on the shopping site"
+codex-for-firefox memory search "checkout" --k 10 --kind chain
+codex-for-firefox memory search "stripe" --hostname checkout.stripe.com --json
 ```
 
 The query is embedded locally (same model as page search; transient queries
@@ -161,7 +161,7 @@ the user's prompt is embedded for the lookup and then discarded.
 
 ## Agent access
 
-When enabled (or forced via `OPENCODE_BROWSER_MEMORY=1`), the MCP server and
+When enabled (or forced via `CODEX_FIREFOX_MEMORY=1`), the MCP server and
 the OpenCode plugin register three read-only tools:
 
 - `memory_status` — state, model, embedding profile, quota, purge settings,
@@ -193,17 +193,17 @@ tab (Chrome extension settings → "Action Memory"):
 
 ## Configuration and storage
 
-- Default store location (override with `OPENCODE_BROWSER_MEMORY_DIR`):
-  - Windows: `%LOCALAPPDATA%\opencode-browser-plugin\action-memory`
-  - macOS: `~/Library/Application Support/opencode-browser-plugin/action-memory`
-  - Linux: `${XDG_STATE_HOME:-~/.local/state}/opencode-browser-plugin/action-memory`
+- Default store location (override with `CODEX_FIREFOX_MEMORY_DIR`):
+  - Windows: `%LOCALAPPDATA%\codex-browser-plugin\action-memory`
+  - macOS: `~/Library/Application Support/codex-browser-plugin/action-memory`
+  - Linux: `${XDG_STATE_HOME:-~/.local/state}/codex-browser-plugin/action-memory`
 - Storage is a SQLite database (`memory.db`, WAL mode) with float32 embedding
   columns; `bun:sqlite` or `node:sqlite` (Node ≥ 22.5) are probed at runtime.
 - Embeddings are computed by the native host's local semantic worker; capture
   is non-blocking and degrades gracefully when the model is not yet loaded
-  (`OPENCODE_BROWSER_MEMORY_EMBED=0` disables embedding entirely).
-- Environment: `OPENCODE_BROWSER_MEMORY=0|1` forces tools on/off for a server
-  process; `OPENCODE_BROWSER_MEMORY_DIR` relocates the store.
+  (`CODEX_FIREFOX_MEMORY_EMBED=0` disables embedding entirely).
+- Environment: `CODEX_FIREFOX_MEMORY=0|1` forces tools on/off for a server
+  process; `CODEX_FIREFOX_MEMORY_DIR` relocates the store.
 
 ## Troubleshooting
 
@@ -213,8 +213,8 @@ tab (Chrome extension settings → "Action Memory"):
 | `paused` | Only capture pauses; existing memory remains searchable. |
 | `quota_reached` | New signatures are not captured until the quota is raised or memory is pruned/deleted. |
 | `events_dropped` | The non-blocking write path dropped events; treat results as possibly incomplete. |
-| `embedding_errors` | Embedding attempts failed recently; failed items retry with bounded backoff, or run `opencode-chromium memory reindex`. |
-| `index_stale` | More actions than expected lack embeddings (for example after a model/dimension switch); run `opencode-chromium memory reindex` or use the popup's "Rebuild memory index". |
+| `embedding_errors` | Embedding attempts failed recently; failed items retry with bounded backoff, or run `codex-for-firefox memory reindex`. |
+| `index_stale` | More actions than expected lack embeddings (for example after a model/dimension switch); run `codex-for-firefox memory reindex` or use the popup's "Rebuild memory index". |
 | `queue_backpressure` | The embedding queue is dropping items under load; health reports it instead of failing silently. |
 | Model unavailable | Signatures store without embeddings; search returns `memory_model_unavailable` until the model loads. Deterministic replay of a repeated chain still works, because it needs no embedding. |
 | Replays stay at zero | No stored recipe matched the request steps on that host yet, or every attempt was skipped. Read `usage.replay_rejections_by_reason` from `memory_status` / `memory.stats` to see which gate rejected the candidates; the Overview tab shows the dominant reason. |

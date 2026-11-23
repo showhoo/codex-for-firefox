@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { record } from "../shared/values.ts";
 
-export const RECOVERY_COMMAND = "opencode-chromium doctor --repair-runtime --connection-only --json";
+export const RECOVERY_COMMAND = "codex-for-firefox doctor --repair-runtime --connection-only --json";
 export function transportFailure(error: unknown): boolean {
   return error instanceof Error && /Timed out waiting for (?:extension|browser host) response|Browser host connection (?:closed|ended)|Could not connect to the agent browser host/.test(error.message);
 }
@@ -17,7 +17,7 @@ export function runRecoveryDoctor(profileId?: string | null): Promise<Report> {
   const result = new Promise<Report>(resolve => {
     const args = [fileURLToPath(new URL("../cli/index.ts", import.meta.url)), "doctor", "--repair-runtime", "--connection-only", "--json", ...(profileId ? ["--profile", profileId] : [])];
     execFile(process.execPath, args, { windowsHide: true, timeout: 8000, maxBuffer: 16384,
-      env: { ...process.env, OPENCODE_BROWSER_SKIP_RECOVERY: "1" } }, (_error, stdout) => {
+      env: { ...process.env, CODEX_FIREFOX_SKIP_RECOVERY: "1" } }, (_error, stdout) => {
       let report: Record<string, unknown> = {};
       try { report = record(JSON.parse(stdout)); } catch { /* Failed diagnostics retain the original operation error. */ }
       resolve({ attempted: true, command: RECOVERY_COMMAND, healthy: report.ok === true,

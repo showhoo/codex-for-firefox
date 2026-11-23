@@ -7,9 +7,9 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const CONFIG_FILE = "extension-id.json";
-const EXTENSION_ID_ENV = "OPENCODE_BROWSER_EXTENSION_ID";
-const USER_DATA_ENV = "OPENCODE_BROWSER_USER_DATA_DIR";
-const PREFERENCES_ENV = "OPENCODE_BROWSER_PREFERENCES_PATH";
+const EXTENSION_ID_ENV = "CODEX_FIREFOX_EXTENSION_ID";
+const USER_DATA_ENV = "CODEX_FIREFOX_USER_DATA_DIR";
+const PREFERENCES_ENV = "CODEX_FIREFOX_PREFERENCES_PATH";
 
 import { BROWSERS, browserUserDataRoot } from "../src/cli/browsers.ts";
 import { firefoxProfiles } from "../src/cli/firefox-profiles.ts";
@@ -89,12 +89,12 @@ function extensionMatches(id, extension, expectedIds) {
   if (expectedIds.length > 0) return expectedIds.includes(id);
   const name = extension?.manifest?.name ?? "";
   const extensionPath = extension?.path ?? "";
-  return /opencode-browser-plugin/i.test(name) || /opencode-browser-plugin/i.test(extensionPath) || /Opencode-Plugins/i.test(extensionPath);
+  return /codex-browser-plugin/i.test(name) || /codex-browser-plugin/i.test(extensionPath) || /Opencode-Plugins/i.test(extensionPath);
 }
 
 function inspect(browser, explicitId) {
   const root = userDataRoot(browser);
-  const expectedIds = BROWSERS[browser].engine === "gecko" ? [explicitId ?? "opencode-browser-plugin@quindart.com"] : configuredExtensionIds(explicitId);
+  const expectedIds = BROWSERS[browser].engine === "gecko" ? [explicitId ?? "codex-browser-plugin@showhoo.com"] : configuredExtensionIds(explicitId);
   const matches = [];
   const paths = BROWSERS[browser].engine === "gecko" ? firefoxProfiles(root).map(profile => path.join(profile.path, "extensions.json")) : preferencePaths(root);
   for (const preferencesPath of paths) {
@@ -134,9 +134,9 @@ try {
   const args = parseArgs(process.argv.slice(2));
   const result = inspect(args.browser, args.extensionId);
   if (args.json) console.log(JSON.stringify(result, null, 2));
-  else if (result.enabled) console.log(`opencode-browser-plugin extension is installed and enabled in ${args.browser}`);
-  else if (result.installed) console.log(`opencode-browser-plugin extension is installed but not enabled in ${args.browser}`);
-  else console.log(`opencode-browser-plugin extension was not found in ${args.browser}`);
+  else if (result.enabled) console.log(`codex-browser-plugin extension is installed and enabled in ${args.browser}`);
+  else if (result.installed) console.log(`codex-browser-plugin extension is installed but not enabled in ${args.browser}`);
+  else console.log(`codex-browser-plugin extension was not found in ${args.browser}`);
   process.exit(result.exitCode);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

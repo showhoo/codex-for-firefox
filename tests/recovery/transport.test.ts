@@ -11,8 +11,8 @@ import { errorDetails } from "../../src/core/failure-context.ts";
 
 async function fixture(run: (profileId: string, calls: string[], legacy: { value: boolean }) => Promise<void>) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "transport-recovery-"));
-  const savedRegistry = process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR, savedRuntime = process.env.OPENCODE_BROWSER_RUNTIME_DIR;
-  process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = root; process.env.OPENCODE_BROWSER_RUNTIME_DIR = path.join(root, "runtime");
+  const savedRegistry = process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR, savedRuntime = process.env.CODEX_FIREFOX_RUNTIME_DIR;
+  process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = root; process.env.CODEX_FIREFOX_RUNTIME_DIR = path.join(root, "runtime");
   const profileId = randomUUID(), calls: string[] = [], legacy = { value: false };
   const ipcPath = process.platform === "win32" ? `\\\\.\\pipe\\recovery-${profileId}` : path.join(root, "host.sock");
   let tabs: Record<string, unknown>[] = [];
@@ -35,8 +35,8 @@ async function fixture(run: (profileId: string, calls: string[], legacy: { value
   try { await run(profileId, calls, legacy); }
   finally {
     closeBrowserClients(); await new Promise<void>(resolve => server.close(() => resolve()));
-    if (savedRegistry === undefined) delete process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR; else process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = savedRegistry;
-    if (savedRuntime === undefined) delete process.env.OPENCODE_BROWSER_RUNTIME_DIR; else process.env.OPENCODE_BROWSER_RUNTIME_DIR = savedRuntime;
+    if (savedRegistry === undefined) delete process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR; else process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = savedRegistry;
+    if (savedRuntime === undefined) delete process.env.CODEX_FIREFOX_RUNTIME_DIR; else process.env.CODEX_FIREFOX_RUNTIME_DIR = savedRuntime;
     fs.rmSync(root, { recursive: true, force: true });
   }
 }

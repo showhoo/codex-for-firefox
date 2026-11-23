@@ -1,16 +1,16 @@
 # Privacy Policy
 
-**Effective date:** October 23, 2026
+**Effective date:** November 23, 2026 (fork of the October 23, 2026 upstream policy)
 
 Extension updates can open the public release-notes page on GitHub Pages. This can be disabled in the setup guide. Published managed runtimes can download matching releases and dependencies from npm in the background and activate after all browser sessions finish; automatic updates can be disabled under Settings → Updates. These requests disclose normal connection information to the hosting service, but do not include browser content, profile identifiers or decision credentials. Coordination records stay local and contain process identities, opaque session/profile identifiers, activity counts and release versions; they contain no browser content or tool arguments.
 
-This privacy policy applies to the **OpenCode Browser Plugin** extensions for
-Chromium-based browsers (Chrome, Edge, Brave, Chromium) and Firefox-based browsers
-(Firefox, LibreWolf), published by Quindart as part of `opencode-chromium`.
+This privacy policy applies to the **Codex for Firefox** extension for
+Firefox-based browsers (Firefox, LibreWolf), published as a community fork of
+`opencode-chromium` (MIT). The fork has not changed the data flows described below.
 
 ## In short
 
-opencode-chromium is a local browser-automation bridge. It lets an AI coding
+Codex for Firefox is a local browser-automation bridge. It lets an AI coding
 assistant (OpenCode, Codex, MCP clients) drive the browser on **your own machine**.
 Cloud decision assistance is off by default. The extension communicates with a
 local native host. If you explicitly enable a decision provider,
@@ -45,7 +45,7 @@ no analytics. Help and release-note links open GitHub only when you select them.
   talks to a native messaging host installed on your computer over the
   browser's native messaging channel. The native host calls TypeSafe or
   OpenRouter only after you enable a provider with the disclosed context sharing.
-  Requests never silently switch providers. No data is sent to Quindart.
+  Requests never silently switch providers. No data is sent to the publishers.
 - **Local models, local data.** Optional semantic page search downloads a model
   bundle (a standard Hugging Face transformer) to a local cache directory you
   can inspect and delete from the extension popup. Local semantic inference
@@ -139,7 +139,7 @@ the extension's store listing will note the change before it takes effect.
 
 Questions about this policy?
 
-Email: **contact@quindart.com**<br>
-Website: [quindart.com](https://quindart.com)<br>
-Publisher: Quindart — 2/F, Tower 1, Tern Centre, 237 Queen's Road Central,
-Sheung Wan, Hong Kong
+Open an issue: **https://github.com/showhoo/codex-for-firefox/issues**<br>
+Upstream project: [Quindart-com/opencode-chromium](https://github.com/Quindart-com/opencode-chromium)<br>
+This fork is maintained by independent contributors and is not affiliated with
+Quindart, OpenAI, Mozilla, or the OpenCode project.

@@ -11,7 +11,7 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), 
 const tarballName = `${packageJson.name.replace(/^@/, "").replaceAll("/", "-")}-${packageJson.version}.tgz`;
 const tarball = process.argv[2] ?? path.join(root, tarballName);
 if (!fs.existsSync(tarball)) throw new Error(`Tarball not found: ${tarball}`);
-const temp = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-chromium-package-"));
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), "codex-for-firefox-package-"));
 try {
   // GNU tar reads a Windows drive letter as a remote host ("Cannot connect to
   // C:"), so the archive is named relative to its own directory and extracted
@@ -24,7 +24,7 @@ try {
   for (const relative of ["src", "native-host/src", "scripts", "reports", "node_modules"]) {
     if (fs.existsSync(path.join(packageRoot, relative))) throw new Error(`Tarball contains excluded source/local directory: ${relative}`);
   }
-  for (const relative of ["native-host/dist/runtime.js", "extension/manifest.json", "extension-firefox/manifest.json", "skills/opencode-browser-plugin/SKILL.md", "dist/adapters/sdk/index.d.ts", ".codex-plugin/plugin.json", ".mcp.json", ".agents/plugins/marketplace.json", "assets/logo.svg"]) {
+  for (const relative of ["native-host/dist/runtime.js", "extension/manifest.json", "extension-firefox/manifest.json", "skills/codex-browser-plugin/SKILL.md", "dist/adapters/sdk/index.d.ts", ".codex-plugin/plugin.json", ".mcp.json", ".agents/plugins/marketplace.json", "assets/logo.svg"]) {
     if (!fs.existsSync(path.join(packageRoot, relative))) throw new Error(`Tarball is missing ${relative}`);
   }
   execFileSync("bun", ["install", "--production", "--ignore-scripts"], { cwd: packageRoot, stdio: "pipe", windowsHide: true });
@@ -36,16 +36,16 @@ try {
   fs.writeFileSync(config, before);
   const setup = JSON.parse(execFileSync("node", ["dist/cli/index.js", "setup", "--targets", "codex", "--config", "codex=" + config, "--dry-run", "--json"], {
     cwd: packageRoot, encoding: "utf8", timeout: 30000, windowsHide: true,
-    env: { ...process.env, CODEX_HOME: codexHome, OPENCODE_BROWSER_RUNTIME_DIR: runtime },
+    env: { ...process.env, CODEX_HOME: codexHome, CODEX_FIREFOX_RUNTIME_DIR: runtime },
   }));
   if (!setup.ok || !setup.dryRun || setup.targets?.join(",") !== "codex") throw new Error("Installed targeted setup did not preview Codex configuration");
   if (fs.readFileSync(config, "utf8") !== before || fs.existsSync(runtime)) throw new Error("Installed setup dry run changed user files");
-  execFileSync("node", ["--input-type=module", "-e", "await import('opencode-chromium/sdk'); await import('opencode-chromium/core'); await import('opencode-chromium/browser');"], { cwd: packageRoot, stdio: "pipe", timeout: 15000, windowsHide: true });
+  execFileSync("node", ["--input-type=module", "-e", "await import('codex-for-firefox/sdk'); await import('codex-for-firefox/core'); await import('codex-for-firefox/browser');"], { cwd: packageRoot, stdio: "pipe", timeout: 15000, windowsHide: true });
   const consumer = path.join(packageRoot, "consumer.ts");
   fs.writeFileSync(consumer, [
-    'import { createBrowserAgent } from "opencode-chromium/sdk";',
-    'import { createAgentBrowserRuntime } from "opencode-chromium/core";',
-    'import { parseKeyPress, keyDispatchEvents } from "opencode-chromium/browser";',
+    'import { createBrowserAgent } from "codex-for-firefox/sdk";',
+    'import { createAgentBrowserRuntime } from "codex-for-firefox/core";',
+    'import { parseKeyPress, keyDispatchEvents } from "codex-for-firefox/browser";',
     'type IsAny<T> = 0 extends (1 & T) ? true : false;',
     'const event = keyDispatchEvents(parseKeyPress("Control+A"))[0]!;',
     'const eventType: string = event.type;',

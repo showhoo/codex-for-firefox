@@ -339,7 +339,7 @@ export async function rankPageUnitsLocal(input: RankInput = {}) {
       modelError: "Semantic retrieval is disabled; pass searchStrategy=\"lexical\" or enable semantic search",
     });
   }
-  if ((process.env[DISABLE_MODEL_ENV] ?? process.env.OPENCODE_BROWSER_DISABLE_SEMANTIC_MODEL) === "1") {
+  if ((process.env[DISABLE_MODEL_ENV] ?? process.env.CODEX_FIREFOX_DISABLE_SEMANTIC_MODEL) === "1") {
     return formatRanking(base, {
       enabled: settings.enabled,
       mode: "lexical",

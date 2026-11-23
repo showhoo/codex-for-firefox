@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Verify the native messaging host is correctly registered. The inventory and
-// registration reader live in src/cli so this agrees with `opencode-chromium
+// registration reader live in src/cli so this agrees with `codex-for-firefox
 // link` and `status` by construction rather than by keeping tables in step.
 
 import { execFileSync } from "node:child_process";
@@ -11,8 +11,8 @@ import { fileURLToPath } from "node:url";
 import { browserIds, installedBrowsers, nativeMessagingDir, windowsRegistryKey } from "../src/cli/browsers.ts";
 import { HOST_NAME, originIds, readRegistration, runtimeDir } from "../src/cli/native-host.ts";
 
-const EXTENSION_ID_ENV = "OPENCODE_BROWSER_EXTENSION_ID";
-const MANIFEST_PATH_ENV = "OPENCODE_BROWSER_NATIVE_HOST_MANIFEST_PATH";
+const EXTENSION_ID_ENV = "CODEX_FIREFOX_EXTENSION_ID";
+const MANIFEST_PATH_ENV = "CODEX_FIREFOX_NATIVE_HOST_MANIFEST_PATH";
 
 function usage() {
   console.error("Usage: node scripts/check-native-host.js [chrome,edge,brave,chromium] [--all] [--json] [--extension-id <id>]");

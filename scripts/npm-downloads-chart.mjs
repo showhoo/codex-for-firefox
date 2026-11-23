@@ -10,13 +10,13 @@
  * GitHub theme without an external chart service.
  *
  * Usage: node scripts/npm-downloads-chart.mjs
- * Env:   NPM_DOWNLOADS_PACKAGE (default opencode-chromium)
+ * Env:   NPM_DOWNLOADS_PACKAGE (default codex-for-firefox)
  */
 
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-const PACKAGE = process.env.NPM_DOWNLOADS_PACKAGE ?? "opencode-chromium";
+const PACKAGE = process.env.NPM_DOWNLOADS_PACKAGE ?? "codex-for-firefox";
 const dataFile = path.resolve("assets", "npm-downloads.json");
 const lightFile = path.resolve("assets", "npm-downloads.svg");
 const darkFile = path.resolve("assets", "npm-downloads-dark.svg");
@@ -53,7 +53,7 @@ function esc(value) {
 async function fetchDownloadHistory() {
   const encoded = encodeURIComponent(PACKAGE);
   const response = await fetch(`https://api.npmjs.org/downloads/range/last-year/${encoded}`, {
-    headers: { Accept: "application/json", "User-Agent": "opencode-chromium-npm-downloads-chart" },
+    headers: { Accept: "application/json", "User-Agent": "codex-for-firefox-npm-downloads-chart" },
   });
   if (!response.ok) throw new Error(`NPM Downloads API returned ${response.status}`);
   const payload = await response.json();

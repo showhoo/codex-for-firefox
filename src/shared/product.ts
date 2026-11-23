@@ -1,11 +1,11 @@
 export const PRODUCT = Object.freeze({
-  packageName: "opencode-chromium",
-  pluginId: "opencode-browser-plugin",
-  mcpBin: "opencode-chromium-mcp",
-  nativeHost: "com.opencode.browser.plugin",
-  firefoxExtensionId: "opencode-browser-plugin@quindart.com",
-  runtimeDirectory: ["OpenCode", "browser"] as const,
-  runtimeEnvironment: "OPENCODE_BROWSER_RUNTIME_DIR",
+  packageName: "codex-for-firefox",
+  pluginId: "codex-browser-plugin",
+  mcpBin: "codex-for-firefox-mcp",
+  nativeHost: "com.codex.browser.plugin",
+  firefoxExtensionId: "codex-browser-plugin@showhoo.com",
+  runtimeDirectory: ["CodexFirefox", "browser"] as const,
+  runtimeEnvironment: "CODEX_FIREFOX_RUNTIME_DIR",
 });
 
 export const CONTROL_PROTOCOL_VERSION = 2;

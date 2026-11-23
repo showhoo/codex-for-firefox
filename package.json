@@ -1,5 +1,5 @@
 {
-  "name": "opencode-chromium",
+  "name": "codex-for-firefox",
   "version": "2.0.5",
   "runtimeControllerProtocol": 2,
   "toolContractVersion": 2,
@@ -7,13 +7,13 @@
   "supportedBrowserContractVersions": [
     1
   ],
-  "description": "Provider-neutral Chromium and Firefox browser automation for MCP, OpenCode V2, Codex, and direct JavaScript agents.",
+  "description": "Firefox browser automation bridge for Codex, OpenCode, Claude and MCP coding agents.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Quindart-com/opencode-chromium.git"
+    "url": "git+https://github.com/showhoo/codex-for-firefox.git"
   },
-  "homepage": "https://github.com/Quindart-com/opencode-chromium#readme",
+  "homepage": "https://github.com/showhoo/codex-for-firefox#readme",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
@@ -26,11 +26,10 @@
   },
   "keywords": [
     "browser-automation",
-    "chromium",
     "firefox",
     "mcp",
-    "opencode",
     "codex",
+    "opencode",
     "ai-agent",
     "native-messaging"
   ],
@@ -89,8 +88,8 @@
     }
   },
   "bin": {
-    "opencode-chromium": "./dist/cli/index.js",
-    "opencode-chromium-mcp": "./dist/adapters/mcp/server.js"
+    "codex-for-firefox": "./dist/cli/index.js",
+    "codex-for-firefox-mcp": "./dist/adapters/mcp/server.js"
   },
   "scripts": {
     "prepare": "node -e \"try{require('node:fs').accessSync('.git');require('node:child_process').execSync('git config core.hooksPath .githooks')}catch{}\"",

@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "opencode-chromium"
+    "message": "Codex for Firefox"
   },
   "extensionDescription": {
-    "message": "Подключайте OpenCode, Codex и агентов MCP к браузеру для поиска, заполнения форм, снимков экрана и локальной памяти действий."
+    "message": "Подключайте Codex, OpenCode и агентов MCP к Firefox: поиск, заполнение форм, снимки экрана и локальная память действий."
   },
   "connected": {
     "message": "Мост подключён"
@@ -1377,7 +1377,7 @@
     "message": "Не удалось загрузить пользовательский каталог. Встроенные модели доступны."
   },
   "bridgeRequired": {
-    "message": "Один раз выполните opencode-chromium setup --all, чтобы установить стабильный контроллер обновлений."
+    "message": "Один раз выполните codex-for-firefox setup --all, чтобы установить стабильный контроллер обновлений."
   },
   "runtimeDraining": {
     "message": "Новые подключения используют обновлённую среду. Текущие сеансы завершатся на своей версии."

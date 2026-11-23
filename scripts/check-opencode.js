@@ -12,7 +12,7 @@ const cleanup = await createOpenCodeSetup(ctx);
 try {
   assert.equal(typeof plugin, "object");
   assert.equal(typeof plugin.server, "function");
-  assert.equal(plugin.id, "opencode-browser-plugin");
+  assert.equal(plugin.id, "codex-browser-plugin");
   assert.equal(calls.length, 4);
   assert.deepEqual(calls.map((call) => call.name), ["browser_run", "browser_observe", "browser_session", "browser_finalize"]);
   assert.ok(calls.every((call) => call.definition.codemode === false));

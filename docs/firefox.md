@@ -1,14 +1,14 @@
 # Firefox and LibreWolf
 
-The Firefox MV3 add-on shares the Chromium popup and session lifecycle. Its stable identity is `opencode-browser-plugin@quindart.com`. Native messaging uses Mozilla's `allowed_extensions`; Chromium keeps its own `allowed_origins`.
+The Firefox MV3 add-on shares the Chromium popup and session lifecycle. Its stable identity is `codex-browser-plugin@showhoo.com`. Native messaging uses Mozilla's `allowed_extensions`; Chromium keeps its own `allowed_origins`.
 
 ## Guided setup
 
-Install the signed add-on and run `npx -y opencode-chromium@latest setup --all`. Connect the extension to register its profile, then copy that profile ID from Profiles.
+Install the signed add-on and run `npx -y codex-for-firefox@latest setup --all`. Connect the extension to register its profile, then copy that profile ID from Profiles.
 
 ```sh
-npx -y opencode-chromium@latest firefox configure --profile PROFILE_ID --port 9223
-npx -y opencode-chromium@latest firefox status --profile PROFILE_ID
+npx -y codex-for-firefox@latest firefox configure --profile PROFILE_ID --port 9223
+npx -y codex-for-firefox@latest firefox status --profile PROFILE_ID
 ```
 
 Launch that browser profile yourself with `--remote-debugging-port 9223`. Firefox binds its Remote Agent to loopback by default. The plugin accepts only `ws://127.0.0.1:PORT/session`, and verifies a random marker in the selected extension tab before associating it with a BiDi context. Matching URLs alone cannot claim a tab. A wrong profile, missing port, or unavailable agent produces an actionable setup error. Configuration does not restart or terminate an occupied browser.

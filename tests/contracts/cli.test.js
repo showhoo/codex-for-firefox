@@ -19,11 +19,11 @@ test("CLI configuration updates are isolated, backed up, and idempotent", () => 
     assert.equal(second.changed, false);
     assert.match(first.backup, /\.bak-/);
     assert.equal(installed.unrelated, true);
-    assert.equal(installed.mcp["opencode-browser-plugin"].command[0], process.execPath);
+    assert.equal(installed.mcp["codex-browser-plugin"].command[0], process.execPath);
 
     const removed = updateClientConfig({ client: "opencode-mcp", filePath: jsonPath, action: "uninstall", serverPath: "" });
     assert.equal(removed.changed, true);
-    assert.equal(JSON.parse(fs.readFileSync(jsonPath, "utf8")).mcp["opencode-browser-plugin"], undefined);
+    assert.equal(JSON.parse(fs.readFileSync(jsonPath, "utf8")).mcp["codex-browser-plugin"], undefined);
 
     const pluginPath = path.join(root, "plugin.json");
     const pluginServerPath = path.join(root, "plugin.js");
@@ -47,12 +47,12 @@ test("CLI configuration updates are isolated, backed up, and idempotent", () => 
     updateClientConfig({ client: "codex", filePath: tomlPath, serverPath: "C:/built/server.js" });
     const configuredToml = fs.readFileSync(tomlPath, "utf8");
     assert.match(configuredToml, /\[mcp_servers\.other\]/);
-    assert.match(configuredToml, /\[mcp_servers\.opencode-browser-plugin\]/);
+    assert.match(configuredToml, /\[mcp_servers\.codex-browser-plugin\]/);
     assert.ok(configuredToml.includes(JSON.stringify(process.execPath)));
     updateClientConfig({ client: "codex", filePath: tomlPath, action: "uninstall", serverPath: "" });
     const cleanedToml = fs.readFileSync(tomlPath, "utf8");
     assert.match(cleanedToml, /\[mcp_servers\.other\]/);
-    assert.doesNotMatch(cleanedToml, /\[mcp_servers\.opencode-browser-plugin\]/);
+    assert.doesNotMatch(cleanedToml, /\[mcp_servers\.codex-browser-plugin\]/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -66,7 +66,7 @@ test("a stale package-root plugin entry is replaced, not duplicated", () => {
   try {
     const installedRoot = path.join(root, "checkout");
     fs.mkdirSync(installedRoot, { recursive: true });
-    fs.writeFileSync(path.join(installedRoot, "package.json"), JSON.stringify({ name: "opencode-chromium", version: "1.7.2" }), "utf8");
+    fs.writeFileSync(path.join(installedRoot, "package.json"), JSON.stringify({ name: "codex-for-firefox", version: "1.7.2" }), "utf8");
 
     const pluginPath = path.join(root, "opencode.json");
     fs.writeFileSync(pluginPath, JSON.stringify({ plugin: [installedRoot.replaceAll("\\", "/"), "unrelated-plugin"] }), "utf8");
@@ -91,7 +91,7 @@ test("repeated installs leave the Codex config byte-identical", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "agent-browser-cli-codex-idempotent-"));
   try {
     const tomlPath = path.join(root, "config.toml");
-    const skillPath = path.join(root, "skills", "opencode-browser-plugin", "SKILL.md");
+    const skillPath = path.join(root, "skills", "codex-browser-plugin", "SKILL.md");
     fs.writeFileSync(tomlPath, "model = \"m\"\n\n[mcp_servers.other]\ncommand = \"keep\"\n", "utf8");
 
     const install = () => {
@@ -103,15 +103,15 @@ test("repeated installs leave the Codex config byte-identical", () => {
     };
 
     const first = install();
-    assert.match(first, /\[mcp_servers\.opencode-browser-plugin\]/);
+    assert.match(first, /\[mcp_servers\.codex-browser-plugin\]/);
     assert.match(first, /\[mcp_servers\.other\]/);
     assert.match(first, /\[\[skills\.config\]\]/);
-    const position = first.indexOf("[mcp_servers.opencode-browser-plugin]");
+    const position = first.indexOf("[mcp_servers.codex-browser-plugin]");
 
     for (let run = 0; run < 3; run += 1) {
       assert.equal(install(), first, "an already-installed config must not be rewritten");
     }
-    assert.equal(fs.readFileSync(tomlPath, "utf8").indexOf("[mcp_servers.opencode-browser-plugin]"), position, "the section must not move");
+    assert.equal(fs.readFileSync(tomlPath, "utf8").indexOf("[mcp_servers.codex-browser-plugin]"), position, "the section must not move");
     assert.equal(updateClientConfig({ client: "codex", filePath: tomlPath, serverPath: "C:/launcher/mcp.mjs" }).changed, false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

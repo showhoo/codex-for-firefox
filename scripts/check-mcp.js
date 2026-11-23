@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createAgentBrowserRuntime } from "../src/core/runtime.ts";
 import { createCoreRegistry, createMemoryRegistry } from "../src/core/registry.ts";
 
-const ADAPTER_SERVER_NAME = "opencode-browser-plugin";
+const ADAPTER_SERVER_NAME = "codex-browser-plugin";
 
 function adapterDir() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -110,7 +110,7 @@ try {
   const runtime = createAgentBrowserRuntime();
   const coreExpected = Object.keys(createCoreRegistry(runtime));
   runtime.close();
-  const tools = await runServer({ exerciseCore: true, env: { OPENCODE_BROWSER_MEMORY: "0" } });
+  const tools = await runServer({ exerciseCore: true, env: { CODEX_FIREFOX_MEMORY: "0" } });
 
   const listed = new Map(tools.map((tool) => [tool.name, tool]));
   const missing = coreExpected.filter((name) => !listed.has(name));
@@ -134,7 +134,7 @@ try {
   const schemaBytes = Buffer.byteLength(JSON.stringify(tools), "utf8");
   if (schemaBytes > 11700) throw new Error(`Core tool definitions exceed the 11700-byte context budget: ${schemaBytes}`);
 
-  const memoryTools = await runServer({ env: { OPENCODE_BROWSER_MEMORY: "1" } });
+  const memoryTools = await runServer({ env: { CODEX_FIREFOX_MEMORY: "1" } });
   const memoryNames = new Set(memoryTools.map((tool) => tool.name));
   const memoryExpected = Object.keys(createMemoryRegistry(runtime));
   const memoryMissing = memoryExpected.filter((name) => !memoryNames.has(name));

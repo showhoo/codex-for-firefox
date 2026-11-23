@@ -1,0 +1,15 @@
+interface:
+  display_name: "Codex for Firefox Plugin"
+  short_description: "Local Firefox browser automation for coding agents"
+  brand_color: "#10A37F"
+  default_prompt: "Use $codex-browser-plugin to control a Firefox browser through its four browser tools."
+
+policy:
+  allow_implicit_invocation: true
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "codex-browser-plugin"
+      description: "MCP server exposing browser_run, browser_observe, browser_session, and browser_finalize"
+      transport: "stdio"

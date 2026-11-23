@@ -355,7 +355,7 @@ try {
   await page.locator(".runtime-setup").waitFor();
   assert.equal(await page.getByRole("button", { name: fixtureMessages.checkInstallUpdates, exact: true }).count(), 0);
   await page.getByRole("button", { name: fixtureMessages.copySetup, exact: true }).click();
-  assert.equal(await page.evaluate(() => globalThis.fixtureCopiedText), "npx -y opencode-chromium@latest setup --all");
+  assert.equal(await page.evaluate(() => globalThis.fixtureCopiedText), "npx -y codex-for-firefox@latest setup --all");
 
   // A failed bridge must show recovery, not plausible-looking empty statistics.
   versionStatus.state = "disconnected";

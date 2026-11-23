@@ -7,8 +7,8 @@ import path from "node:path";
 import process from "node:process";
 
 const ABOUT_BLANK_URL = "about:blank";
-const USER_DATA_ENV = "OPENCODE_BROWSER_USER_DATA_DIR";
-const PREFERENCES_ENV = "OPENCODE_BROWSER_PREFERENCES_PATH";
+const USER_DATA_ENV = "CODEX_FIREFOX_USER_DATA_DIR";
+const PREFERENCES_ENV = "CODEX_FIREFOX_PREFERENCES_PATH";
 
 import { BROWSERS, executableCandidates as browserExecutables, browserUserDataRoot } from "../src/cli/browsers.ts";
 import { firefoxProfiles } from "../src/cli/firefox-profiles.ts";

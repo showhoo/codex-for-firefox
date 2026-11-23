@@ -15,12 +15,12 @@ const manifestPath = path.join(extensionDir, "manifest.json");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
 if (manifest.manifest_version !== 3) throw new Error("Extension must be Manifest V3");
-if (extensionDisplayName(manifest, extensionDir) !== "opencode-chromium") throw new Error(`Extension display name must be opencode-chromium: ${manifest.name}`);
+if (extensionDisplayName(manifest, extensionDir) !== "Codex for Firefox") throw new Error(`Extension display name must be codex-for-firefox: ${manifest.name}`);
 if (manifest.version !== packageJson.version) {
   throw new Error(`Extension manifest version ${manifest.version} must match package version ${packageJson.version}`);
 }
 
-const zipName = `opencode-chromium-${packageJson.version}-${firefox ? "firefox" : "chrome"}.zip`;
+const zipName = `codex-for-firefox-${packageJson.version}-${firefox ? "firefox" : "chrome"}.zip`;
 const zipPath = path.join(outDir, zipName);
 fs.mkdirSync(outDir, { recursive: true });
 if (fs.existsSync(zipPath)) fs.rmSync(zipPath);

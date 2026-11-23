@@ -1,6 +1,6 @@
 # MCP integration
 
-The canonical MCP server is `opencode-browser-plugin` at `src/adapters/mcp/server.ts`.
+The canonical MCP server is `codex-browser-plugin` at `src/adapters/mcp/server.ts`.
 
 ```powershell
 bun src/adapters/mcp/server.ts
@@ -59,7 +59,7 @@ For Chromium performance traces, use `browser_observe` with `mode: "diagnostic"`
 ## Codex configuration
 
 ```toml
-[mcp_servers.opencode-browser-plugin]
+[mcp_servers.codex-browser-plugin]
 command = "bun"
 args = ["C:\\absolute\\path\\to\\dist\\adapters\\mcp\\server.js"]
 required = true

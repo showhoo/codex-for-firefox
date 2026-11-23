@@ -114,9 +114,9 @@ function createFakeProfileHost({ profileId, profileLabel, respondToStatus = true
 }
 
 test("discovers and routes to live browser profile hosts", async () => {
-  const previousRegistry = process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR;
+  const previousRegistry = process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR;
   const registryDir = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-browser-registry-test-"));
-  process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = registryDir;
+  process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = registryDir;
   const host = await createFakeProfileHost({ profileId: "profile-a", profileLabel: "work" });
 
   try {
@@ -133,15 +133,15 @@ test("discovers and routes to live browser profile hosts", async () => {
     closeBrowserClients();
     await host.close();
     fs.rmSync(registryDir, { recursive: true, force: true });
-    if (previousRegistry === undefined) delete process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR;
-    else process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = previousRegistry;
+    if (previousRegistry === undefined) delete process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR;
+    else process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = previousRegistry;
   }
 });
 
 test("an unresponsive registered host gives recovery guidance instead of no browser profile", async () => {
-  const previousRegistry = process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR;
+  const previousRegistry = process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR;
   const registryDir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-probe-timeout-"));
-  process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = registryDir;
+  process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = registryDir;
   const host = await createFakeProfileHost({ profileId: "slow-profile", profileLabel: "test", respondToStatus: false });
   try {
     await assert.rejects(listBrowserProfiles({ fresh: true, timeoutMs: 20 }), error => {
@@ -153,15 +153,15 @@ test("an unresponsive registered host gives recovery guidance instead of no brow
     assert.equal(host.statusRequests, 1, "an explicit probe budget must not be expanded by a retry");
   } finally {
     closeBrowserClients(); await host.close(); fs.rmSync(registryDir, { recursive: true, force: true });
-    if (previousRegistry === undefined) delete process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR;
-    else process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = previousRegistry;
+    if (previousRegistry === undefined) delete process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR;
+    else process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = previousRegistry;
   }
 });
 
 test("a missed default status probe gets one bounded read-only retry", async () => {
-  const previousRegistry = process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR;
+  const previousRegistry = process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR;
   const registryDir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-probe-retry-"));
-  process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = registryDir;
+  process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = registryDir;
   const host = await createFakeProfileHost({ profileId: "busy-profile", profileLabel: "test", ignoredStatusRequests: 1 });
   try {
     const profiles = await listBrowserProfiles({ fresh: true });
@@ -171,7 +171,7 @@ test("a missed default status probe gets one bounded read-only retry", async () 
     assert.equal(host.connections, 1, "the retry should reuse the live host connection");
   } finally {
     closeBrowserClients(); await host.close(); fs.rmSync(registryDir, { recursive: true, force: true });
-    if (previousRegistry === undefined) delete process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR;
-    else process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = previousRegistry;
+    if (previousRegistry === undefined) delete process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR;
+    else process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = previousRegistry;
   }
 });

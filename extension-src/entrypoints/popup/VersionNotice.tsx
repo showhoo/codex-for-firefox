@@ -32,7 +32,7 @@ export default function VersionNotice({ status, showSnoozed }: { status: NativeS
   return <aside className="card version-notice" aria-label={t("versionNotice")}>
     <h2>{notice.kind === "extension" ? t("versionBehind") : t("updateTools")}</h2>
     <p className="help-note">{t("extensionLabel")} {extension} · {t("localHost")} {notice.host ?? t("memoryUnknown")}</p>
-    {notice.kind === "extension" ? <><p>{t("storeAutoUpdate")}</p><a href="https://quindart-com.github.io/opencode-chromium/updates/" target="_blank" rel="noopener noreferrer">{t("whatsNew")}</a></> : <>
+    {notice.kind === "extension" ? <><p>{t("storeAutoUpdate")}</p><a href="https://github.com/showhoo/codex-for-firefox/releases" target="_blank" rel="noopener noreferrer">{t("whatsNew")}</a></> : <>
       {needsSetup ? showSnoozed ? <p>{t("runtimeSetupHelp")}</p> : <RuntimeSetup /> : <><p>{t("updateAutomaticHelp")}</p>{!showSnoozed && <button type="button" className="button button-primary" disabled={checking || local.working} onClick={() => void install()}>{t(local.working ? "actionUpdating" : "updateCli")}</button>}</>}
     </>}
     {!notice.snoozed && dismissed !== notice.key ? <button type="button" className="button-mini" onClick={() => void sendMessage<{ ok: boolean }>({ type: "SNOOZE_VERSION_NOTICE" }).then(response => { if (response.ok) setDismissed(notice.key); else setFeedback(t("reminderFail")); }, () => setFeedback(t("reminderFail")))}>{t("remindWeek")}</button> : null}

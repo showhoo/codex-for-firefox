@@ -21,7 +21,7 @@ test("canonical skill conforms to the agent-skills spec", () => {
   const frontmatter = text.match(/^---\n([\s\S]*?)\n---/);
   assert.ok(frontmatter, "SKILL.md must start with YAML frontmatter");
   const meta = parseYaml(frontmatter[1]);
-  assert.equal(meta.name, "opencode-browser-plugin");
+  assert.equal(meta.name, "codex-browser-plugin");
   assert.match(meta.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
   assert.equal(meta.name, path.basename(source));
   assert.ok(meta.description?.length >= 1 && meta.description?.length <= 1024, "description must be present and within 1-1024 chars");
@@ -31,11 +31,11 @@ test("canonical skill conforms to the agent-skills spec", () => {
 test("agents/openai.yaml is valid and declares the connector", () => {
   const file = path.join(skillSourceDirectory(), "agents", "openai.yaml");
   const doc = parseYaml(fs.readFileSync(file, "utf8"));
-  assert.equal(doc.interface.display_name, "OpenCode Browser Plugin");
+  assert.equal(doc.interface.display_name, "Codex for Firefox Plugin");
   assert.equal(doc.policy.allow_implicit_invocation, true);
   const dep = doc.dependencies.tools[0];
   assert.equal(dep.type, "mcp");
-  assert.equal(dep.value, "opencode-browser-plugin");
+  assert.equal(dep.value, "codex-browser-plugin");
   assert.equal(dep.transport, "stdio");
   assert.ok(dep.command === undefined || typeof dep.command === "string", "Codex requires a scalar dependency command, never argv");
 });
@@ -52,17 +52,17 @@ enabled = false
 path = 'C:\\x\\Opencode-Plugins\\.opencode\\skills\\opencode-browser-adapter\\SKILL.md'
 enabled = true
 `;
-  const updated = upsertCodexSkillConfig(seed, "C:/tmp/.codex/skills/opencode-browser-plugin/SKILL.md");
+  const updated = upsertCodexSkillConfig(seed, "C:/tmp/.codex/skills/codex-browser-plugin/SKILL.md");
   assert.match(updated, /\[mcp_servers\.other\]/);
   assert.match(updated, /playwright/);
   assert.doesNotMatch(updated, /opencode-browser-adapter/);
-  assert.match(updated, /path = "C:\\\\tmp\\\\.codex\\\\skills\\\\opencode-browser-plugin\\\\SKILL\.md"/);
+  assert.match(updated, /path = "C:\\\\tmp\\\\.codex\\\\skills\\\\codex-browser-plugin\\\\SKILL\.md"/);
   assert.match(updated, /enabled = true/);
 
   const cleaned = cleanCodexSkillConfig(updated);
   assert.match(cleaned, /\[mcp_servers\.other\]/);
   assert.match(cleaned, /playwright/);
-  assert.doesNotMatch(cleaned, /opencode-browser-plugin/);
+  assert.doesNotMatch(cleaned, /codex-browser-plugin/);
   assert.doesNotMatch(cleaned, /opencode-browser-adapter/);
 });
 
@@ -89,7 +89,7 @@ test("skills install lands in all standard homes and fixes the codex config", ()
     const updated = fs.readFileSync(configPath, "utf8");
     assert.match(updated, /\[mcp_servers\.other\]/);
     assert.doesNotMatch(updated, /opencode-browser-adapter/);
-    assert.match(updated, /opencode-browser-plugin/);
+    assert.match(updated, /codex-browser-plugin/);
     assert.match(updated, /enabled = true/);
 
     const second = installSkills({ homedir: root });
@@ -124,7 +124,7 @@ test("skills uninstall removes only the plugin skill and its config entry", () =
     for (const target of skillTargets(root)) assert.ok(!fs.existsSync(target), `uninstall left ${target}`);
     assert.ok(fs.existsSync(unrelated), "unrelated skill must survive");
     const config = fs.readFileSync(codexConfigPath(root), "utf8");
-    assert.doesNotMatch(config, /opencode-browser-plugin/);
+    assert.doesNotMatch(config, /codex-browser-plugin/);
     assert.doesNotMatch(config, /opencode-browser-adapter/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

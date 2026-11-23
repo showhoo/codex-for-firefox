@@ -10,16 +10,16 @@ const requiredTools = ["browser_run", "browser_observe", "browser_session", "bro
 const startupCodes = ["MCP_ACCESS_DENIED", "MCP_RUNTIME_SETUP_REQUIRED"];
 export function pluginLaunch(version) {
   if (!/^(?:latest|\d+\.\d+\.\d+(?:-[\da-zA-Z.-]+)?)$/.test(version ?? "")) throw new Error("Use --version latest or an exact package version");
-  const args = ["-y", "--package", `opencode-chromium@${version}`, "opencode-chromium-mcp", "--managed"];
+  const args = ["-y", "--package", `codex-for-firefox@${version}`, "codex-for-firefox-mcp", "--managed"];
   return process.platform === "win32" ? { command: process.env.ComSpec ?? "cmd.exe", args: ["/d", "/s", "/c", `npx ${args.join(" ")}`] } : { command: "npx", args };
 }
 
-export function installedLaunch(version, { pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."), runtimeDir = process.env.OPENCODE_BROWSER_RUNTIME_DIR ? path.resolve(process.env.OPENCODE_BROWSER_RUNTIME_DIR) : process.platform === "win32" ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData/Local"), "OpenCode/browser") : path.join(os.homedir(), ".config/opencode/browser") } = {}) {
+export function installedLaunch(version, { pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."), runtimeDir = process.env.CODEX_FIREFOX_RUNTIME_DIR ? path.resolve(process.env.CODEX_FIREFOX_RUNTIME_DIR) : process.platform === "win32" ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData/Local"), "OpenCode/browser") : path.join(os.homedir(), ".config/opencode/browser") } = {}) {
   // Validate before using the legacy npm fallback's shell command.
   const fallback = pluginLaunch(version);
   const file = path.join(pluginRoot, ".mcp.json");
   if (fs.existsSync(file)) {
-    const config = JSON.parse(fs.readFileSync(file, "utf8")).mcpServers?.["opencode-browser-plugin"];
+    const config = JSON.parse(fs.readFileSync(file, "utf8")).mcpServers?.["codex-browser-plugin"];
     if (typeof config?.command !== "string" || !Array.isArray(config.args) || config.args.some(arg => typeof arg !== "string")) throw new Error("Invalid installed MCP launcher");
     // .cmd launchers need cmd.exe on Windows. Values here come from the trusted
     // installed plugin, never a page or a model-generated command.
@@ -102,8 +102,8 @@ export function quarantineBrokenCache(stderr, cacheRoot) {
   // temporary directory through /var and /private/var. The entry itself must
   // still be a real directory directly inside the configured cache.
   if (fs.lstatSync(entry).isSymbolicLink() || fs.realpathSync(path.dirname(entry)) !== root || path.dirname(fs.realpathSync(entry)) !== root) throw new Error("Cache entry is outside the expected npm cache");
-  const pkg = JSON.parse(fs.readFileSync(path.join(entry, "node_modules", "opencode-chromium", "package.json"), "utf8"));
-  if (pkg.name !== "opencode-chromium") throw new Error("Cache entry does not contain this browser runtime");
+  const pkg = JSON.parse(fs.readFileSync(path.join(entry, "node_modules", "codex-for-firefox", "package.json"), "utf8"));
+  if (pkg.name !== "codex-for-firefox") throw new Error("Cache entry does not contain this browser runtime");
   const backup = `${entry}.broken-${Date.now()}`; fs.renameSync(entry, backup); return backup;
 }
 
@@ -113,7 +113,7 @@ function cacheDirectory() {
 }
 
 export const codexReloadSteps = [
-  "Open Plugins → OpenCode Browser Plugin → Manage.",
+  "Open Plugins → Codex for Firefox Plugin → Manage.",
   "Disable the plugin, then enable it again. Keep Codex and the other agents running; do not uninstall or restart the app.",
   "Return to the same chat, invoke the skill again, then retry browser_session once with the intended profile.",
 ];
@@ -132,9 +132,9 @@ export function diagnosticReport(result, { version, repaired = false, toolsUnava
     ...(result.ok ? { reloadSteps } : {}),
     next: result.ok && t3 ?
       "The fresh process advertises browser tools, but only T3's existing Codex app-server can refresh a failed chat connection with config/mcpServer/reload. Ctrl+R and a standalone CLI reconnect do not establish recovery. Verify the affected chat's tools and one harmless action. Do not restart a shared provider while other conversations are running." : result.ok ?
-      "The fresh process advertises the browser tools. If this chat lacks them, reload the plugin: Plugins → OpenCode Browser Plugin → Manage → disable → enable. Invoke the skill again in the same chat and verify its tools, then one harmless browser action. Reloading only the skill does not reconnect MCP. Keep Codex and other agents running. This probe does not establish chat registration or browser connectivity." :
+      "The fresh process advertises the browser tools. If this chat lacks them, reload the plugin: Plugins → Codex for Firefox Plugin → Manage → disable → enable. Invoke the skill again in the same chat and verify its tools, then one harmless browser action. Reloading only the skill does not reconnect MCP. Keep Codex and other agents running. This probe does not establish chat registration or browser connectivity." :
       result.code === "MCP_ACCESS_DENIED" ? "The harness sandbox cannot access the installed runtime. Ask the user to Approve or Disapprove a permitted local CLI diagnostic outside that sandbox; do not change ACLs, reinstall, or restart Codex." :
-      result.code === "MCP_RUNTIME_SETUP_REQUIRED" ? "Install or repair the local runtime with opencode-chromium setup --all, then reload this plugin in Manage (disable, then enable). Keep Codex and other agents running." :
+      result.code === "MCP_RUNTIME_SETUP_REQUIRED" ? "Install or repair the local runtime with codex-for-firefox setup --all, then reload this plugin in Manage (disable, then enable). Keep Codex and other agents running." :
       result.code === "MCP_DEPENDENCY_MISSING" ? "Run this script once with --repair-cache to preserve the damaged npm execution cache and reinstall it." :
       result.code === "MCP_STARTUP_TIMEOUT" ? "Installation or startup exceeded the probe budget. Inspect network and local startup logs before retrying once, then reload the plugin after a successful probe." :
       "Inspect the client's local MCP startup error. Do not repeatedly reinstall the extension or clear all npm caches." };

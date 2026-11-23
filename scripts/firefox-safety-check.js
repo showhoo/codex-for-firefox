@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "extension-firefox/manifest.json"), "utf8"));
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-if (manifest.version !== pkg.version || manifest.manifest_version !== 3 || manifest.browser_specific_settings?.gecko?.id !== "opencode-browser-plugin@quindart.com") throw new Error("Firefox identity/version mismatch");
+if (manifest.version !== pkg.version || manifest.manifest_version !== 3 || manifest.browser_specific_settings?.gecko?.id !== "codex-browser-plugin@showhoo.com") throw new Error("Firefox identity/version mismatch");
 if (manifest.permissions.includes("debugger") || manifest.permissions.includes("tabGroups") || manifest.background.service_worker) throw new Error("Chromium-only manifest fields found in Firefox build");
 if (manifest.permissions.includes("downloads")) throw new Error("Firefox build requests unused downloads permission");
 if (manifest.browser_specific_settings.gecko_android) throw new Error("Desktop native-host extension must not advertise Android support");

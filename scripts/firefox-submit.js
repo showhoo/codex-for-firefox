@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const version = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
 execFileSync(process.execPath, [path.join(root, "scripts/firefox-safety-check.js")], { stdio: "inherit" });
 const out = path.join(root, "dist-extension"); fs.mkdirSync(out, { recursive: true });
-const sourceFile = path.join(out, `opencode-chromium-${version}-firefox-source.zip`);
+const sourceFile = path.join(out, `codex-for-firefox-${version}-firefox-source.zip`);
 const zip = new yazl.ZipFile();
 const archiveOptions = { mtime: new Date("2020-01-01T00:00:00Z"), mode: 0o100644 };
 // Explicit source allowlist: never package local configuration or credentials.
@@ -21,7 +21,7 @@ collect(path.join(root, "extension-src"), "extension-src");
 collect(path.join(root, "src/shared"), "src/shared");
 zip.addFile(path.join(root, "src/browser/url-policy.ts"), "src/browser/url-policy.ts", archiveOptions);
 for (const name of ["package.json", "bun.lock", "wxt.config.ts", "tsconfig.json", "LICENSE"]) zip.addFile(path.join(root, name), name, archiveOptions);
-zip.addBuffer(Buffer.from(`Firefox source build — OpenCode Browser Plugin ${version}\n\nPrerequisites: Bun 1.3.6 and Node.js 22. Extract this source archive into an empty directory.\n\n1. bun install --frozen-lockfile --ignore-scripts\n2. bunx wxt build -b firefox --mv3\n\nThe complete unpacked Firefox add-on is written to extension-firefox/.\nNo environment variables, credentials, network services, or private source are required for the build.\nThe lockfile pins dependencies. WXT compiles the included TypeScript/React sources and static assets.\n`), "BUILD.txt", archiveOptions);
+zip.addBuffer(Buffer.from(`Firefox source build — Codex for Firefox Plugin ${version}\n\nPrerequisites: Bun 1.3.6 and Node.js 22. Extract this source archive into an empty directory.\n\n1. bun install --frozen-lockfile --ignore-scripts\n2. bunx wxt build -b firefox --mv3\n\nThe complete unpacked Firefox add-on is written to extension-firefox/.\nNo environment variables, credentials, network services, or private source are required for the build.\nThe lockfile pins dependencies. WXT compiles the included TypeScript/React sources and static assets.\n`), "BUILD.txt", archiveOptions);
 await new Promise((resolve, reject) => { const stream = fs.createWriteStream(sourceFile); stream.on("error", reject).on("close", resolve); zip.outputStream.on("error", reject).pipe(stream); zip.end(); });
 const dryRun = process.argv.includes("--dry-run");
 if (dryRun && !process.argv.includes("--verify-credentials")) {
@@ -30,7 +30,7 @@ if (dryRun && !process.argv.includes("--verify-credentials")) {
   const issuer = process.env.WEB_EXT_API_KEY, secret = process.env.WEB_EXT_API_SECRET;
   if (!issuer || !secret) throw new Error("Configure WEB_EXT_API_KEY and WEB_EXT_API_SECRET repository secrets");
   const encode = obj => Buffer.from(JSON.stringify(obj)).toString("base64url");
-  const base = "https://addons.mozilla.org/api/v5/addons/addon/opencode-browser-plugin%40quindart.com/versions/";
+  const base = "https://addons.mozilla.org/api/v5/addons/addon/codex-browser-plugin%40showhoo.com/versions/";
   // Author-only filter includes pending review versions, not just public ones.
   let next = base + "?filter=all_with_unlisted&page_size=50", alreadySubmitted = false, pages = 0;
   while (next && !alreadySubmitted) {

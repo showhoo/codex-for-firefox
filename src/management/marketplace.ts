@@ -6,9 +6,9 @@ import { parse } from "smol-toml";
 import { atomicJson,processAlive } from "../control/leases.ts";
 import { record } from "../shared/values.ts";
 
-export const BROWSER_MARKETPLACE = "quindart-browser";
-export const BROWSER_PLUGIN = "opencode-browser-plugin@" + BROWSER_MARKETPLACE;
-export const BROWSER_SOURCE = "https://github.com/Quindart-com/opencode-chromium.git";
+export const BROWSER_MARKETPLACE = "showhoo-browser";
+export const BROWSER_PLUGIN = "codex-browser-plugin@" + BROWSER_MARKETPLACE;
+export const BROWSER_SOURCE = "https://github.com/showhoo/codex-for-firefox.git";
 const interval = 6 * 60 * 60 * 1000;
 export type CodexCommand = (home: string, args: string[]) => Promise<unknown>;
 export const runCodex: CodexCommand = (home, args) => new Promise((resolve, reject) => {
@@ -29,14 +29,14 @@ function atLeast(actual: unknown, expected: string) {
 }
 function installedAt(home: string, installedPath: unknown, expected: string) {
   if (typeof installedPath !== "string" || !path.isAbsolute(installedPath)) return null;
-  const cache = path.resolve(home, "plugins/cache", BROWSER_MARKETPLACE, "opencode-browser-plugin");
+  const cache = path.resolve(home, "plugins/cache", BROWSER_MARKETPLACE, "codex-browser-plugin");
   const relative = path.relative(cache, path.resolve(installedPath));
   if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return null;
   const manifest = read(path.join(installedPath, ".codex-plugin/plugin.json"));
-  const mcp = record(record(read(path.join(installedPath, ".mcp.json")).mcpServers)["opencode-browser-plugin"]);
+  const mcp = record(record(read(path.join(installedPath, ".mcp.json")).mcpServers)["codex-browser-plugin"]);
   const args = Array.isArray(mcp.args) ? mcp.args : [];
   const localLauncher = mcp.command === "node" && args.includes("--input-type=module") && args.some(arg => typeof arg === "string" && arg.includes("MCP_RUNTIME_SETUP_REQUIRED"));
-  return manifest.name === "opencode-browser-plugin" && atLeast(manifest.version, expected) && localLauncher ? String(manifest.version) : null;
+  return manifest.name === "codex-browser-plugin" && atLeast(manifest.version, expected) && localLauncher ? String(manifest.version) : null;
 }
 export function inspectBrowserMarketplace(version: string, home = process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex")) {
   let config;
@@ -46,7 +46,7 @@ export function inspectBrowserMarketplace(version: string, home = process.env.CO
   const source = record(record(config.marketplaces)[BROWSER_MARKETPLACE]);
   if (source.source_type && (source.source_type !== "git" || ![BROWSER_SOURCE, BROWSER_SOURCE.replace(/\.git$/, "")].includes(String(source.source)))) return { enabled, status: "custom_source" };
   if (typeof source.ref === "string" && !["master", "main", "HEAD"].includes(source.ref)) return { enabled, status: "pinned" };
-  const cache = path.join(home, "plugins/cache", BROWSER_MARKETPLACE, "opencode-browser-plugin");
+  const cache = path.join(home, "plugins/cache", BROWSER_MARKETPLACE, "codex-browser-plugin");
   let installedVersion: string | null = null;
   try { for (const entry of fs.readdirSync(cache)) { const found = installedAt(home, path.join(cache, entry), version); if (found && (!installedVersion || atLeast(found, installedVersion))) installedVersion = found; } } catch { /* Missing cache is repairable. */ }
   return { enabled, status: !source.source_type ? "missing_source" : installedVersion ? "installed" : "outdated", installedVersion };

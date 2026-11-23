@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "opencode-chromium"
+    "message": "Codex for Firefox"
   },
   "extensionDescription": {
-    "message": "Connect OpenCode, Codex and MCP agents to your browser for page search, forms, screenshots and local action memory."
+    "message": "Connect Codex, OpenCode and MCP coding agents to Firefox: page search, forms, screenshots and local action memory."
   },
   "connected": {
     "message": "Bridge connected"
@@ -1377,7 +1377,7 @@
     "message": "The custom model catalog could not be loaded. Built-in models are available."
   },
   "bridgeRequired": {
-    "message": "Run opencode-chromium setup --all once to install the stable update controller."
+    "message": "Run codex-for-firefox setup --all once to install the stable update controller."
   },
   "runtimeDraining": {
     "message": "New connections use the updated runtime. Existing sessions will finish on their current version."

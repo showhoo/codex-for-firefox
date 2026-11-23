@@ -51,7 +51,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     if (view === "welcome") {
       await page.getByRole("button", { name: "Copy command" }).click();
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "npx -y opencode-chromium@latest setup --all");
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "npx -y codex-for-firefox@latest setup --all");
       await page.getByRole("status").filter({ hasText: "Setup command copied." }).waitFor();
     }
     await page.getByRole("button", { name: "Open extension panel" }).click();

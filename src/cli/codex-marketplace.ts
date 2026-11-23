@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { record } from "../shared/values.ts";
 
-export const CODEX_MARKETPLACE_UPDATE = "codex plugin marketplace upgrade quindart-browser";
+export const CODEX_MARKETPLACE_UPDATE = "codex plugin marketplace upgrade showhoo-browser";
 
 /** Inspect the nearest project catalog without changing Codex's configuration or cache. */
 export function inspectProjectBrowserPlugin(version: string, directory = process.cwd()) {
@@ -13,14 +13,14 @@ export function inspectProjectBrowserPlugin(version: string, directory = process
       try {
         const catalog = record(JSON.parse(fs.readFileSync(catalogPath, "utf8")));
         const entries = Array.isArray(catalog.plugins) ? catalog.plugins : [];
-        const entry = entries.map(record).find(item => item.name === "opencode-browser-plugin");
+        const entry = entries.map(record).find(item => item.name === "codex-browser-plugin");
         if (!entry) return null;
         const source = record(entry.source);
         const relative = typeof entry.source === "string" ? entry.source : source.source === "local" ? source.path : null;
         if (typeof relative !== "string") return null;
         const manifestPath = path.resolve(root, relative, ".codex-plugin", "plugin.json");
         const manifest = record(JSON.parse(fs.readFileSync(manifestPath, "utf8")));
-        if (manifest.name !== "opencode-browser-plugin" || typeof manifest.version !== "string") return null;
+        if (manifest.name !== "codex-browser-plugin" || typeof manifest.version !== "string") return null;
         return {
           ok: manifest.version === version,
           marketplace: catalog.name,

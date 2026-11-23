@@ -56,14 +56,14 @@ test("targeted setup previews all changes, registers a host, preserves unrelated
     const installed = parseToml(fs.readFileSync(f.rows[0]!.configPath, "utf8"));
     expect(installed.model).toBe("chosen");
     expect((installed.mcp_servers as Record<string, Record<string, unknown>>).other?.command).toBe("keep");
-    expect(fs.existsSync(path.join(f.home, ".codex/skills/opencode-browser-plugin/SKILL.md"))).toBe(true);
+    expect(fs.existsSync(path.join(f.home, ".codex/skills/codex-browser-plugin/SKILL.md"))).toBe(true);
     expect(fs.existsSync(path.join(f.home, ".claude"))).toBe(false);
     const second = await manageSetup(["--targets", " codex,codex ", "--json"], false, f.environment);
     expect(second.changedFiles).toEqual([]);
     expect(second.backups).toEqual([]);
     expect(formatSetupResult(second)).toStartWith("Already up to date");
     const rows = f.rows.map(row => ({ ...row, managed: managedConfiguration(fs.readFileSync(row.configPath, "utf8"), row.id, path.join(f.dir, "plugin.mjs")) }));
-    const health = inspectHarnessSkills({ harnesses: rows, homedir: f.home, source: path.join(f.root, "skills/opencode-browser-plugin") });
+    const health = inspectHarnessSkills({ harnesses: rows, homedir: f.home, source: path.join(f.root, "skills/codex-browser-plugin") });
     expect(health.clients).toEqual(["codex"]);
     expect(health.skills).toHaveLength(1);
     expect(health.skills.every(skill => skill.installed && skill.parity)).toBe(true);
@@ -84,25 +84,25 @@ test("setup --all connects only detected supported apps and uninstall leaves bro
     expect(installed.changedFiles).toEqual([]);
     await manageSetup(["--targets", "codex,opencode,claude-code", "--json"], true, f.environment);
     expect(fs.existsSync(f.registration)).toBe(true);
-    expect((parseToml(fs.readFileSync(f.rows[0]!.configPath, "utf8")).mcp_servers as Record<string, unknown>)["opencode-browser-plugin"]).toBeUndefined();
-    expect(fs.existsSync(path.join(f.home, ".codex/skills/opencode-browser-plugin/SKILL.md"))).toBe(false);
+    expect((parseToml(fs.readFileSync(f.rows[0]!.configPath, "utf8")).mcp_servers as Record<string, unknown>)["codex-browser-plugin"]).toBeUndefined();
+    expect(fs.existsSync(path.join(f.home, ".codex/skills/codex-browser-plugin/SKILL.md"))).toBe(false);
   } finally { fs.rmSync(f.home, { recursive: true, force: true }); }
 });
 
 test("setup preserves an enabled native Codex plugin without adding duplicate MCP tools or skills", async () => {
   const f = fixture();
   try {
-    fs.appendFileSync(f.rows[0]!.configPath, '[plugins."opencode-browser-plugin@quindart-browser"]\nenabled = true\n');
+    fs.appendFileSync(f.rows[0]!.configPath, '[plugins."codex-browser-plugin@showhoo-browser"]\nenabled = true\n');
     const result = await manageSetup(["--targets", "codex", "--json"], false, f.environment);
     expect(result.nativePlugins).toEqual(["codex"]);
     expect(fs.existsSync(path.join(f.home, ".codex/skills"))).toBe(false);
     const config = parseToml(fs.readFileSync(f.rows[0]!.configPath, "utf8"));
-    expect((config.mcp_servers as Record<string, unknown>)["opencode-browser-plugin"]).toBeUndefined();
-    expect((config.plugins as Record<string, Record<string, unknown>>)["opencode-browser-plugin@quindart-browser"]?.enabled).toBe(true);
+    expect((config.mcp_servers as Record<string, unknown>)["codex-browser-plugin"]).toBeUndefined();
+    expect((config.plugins as Record<string, Record<string, unknown>>)["codex-browser-plugin@showhoo-browser"]?.enabled).toBe(true);
     expect(formatSetupResult(result)).toContain("native browser plugin");
-    expect(result.pluginUpdates).toMatchObject([{ id: "codex", command: "codex plugin marketplace upgrade quindart-browser" }]);
-    expect(formatSetupResult(result)).toContain("codex plugin marketplace upgrade quindart-browser");
-    const health = inspectHarnessSkills({ harnesses: [{ ...f.rows[0]!, managed: true }], homedir: f.home, source: path.join(f.root, "skills/opencode-browser-plugin") });
+    expect(result.pluginUpdates).toMatchObject([{ id: "codex", command: "codex plugin marketplace upgrade showhoo-browser" }]);
+    expect(formatSetupResult(result)).toContain("codex plugin marketplace upgrade showhoo-browser");
+    const health = inspectHarnessSkills({ harnesses: [{ ...f.rows[0]!, managed: true }], homedir: f.home, source: path.join(f.root, "skills/codex-browser-plugin") });
     expect(health.clients).toEqual(["codex"]);
     expect(health.nativePlugins).toEqual(["codex"]);
     expect(health.skills).toEqual([]);
@@ -115,10 +115,10 @@ test("skill health catches an explicitly disabled or stale Codex browser skill",
   try {
     await manageSetup(["--targets", "codex", "--json"], false, f.environment);
     const harnesses = [{ ...f.rows[0]!, managed: true }];
-    const options = { harnesses, homedir: f.home, source: path.join(f.root, "skills/opencode-browser-plugin") };
-    fs.appendFileSync(f.rows[0]!.configPath, '[[skills.config]]\npath="opencode-browser-plugin/SKILL.md"\nenabled=false\n');
+    const options = { harnesses, homedir: f.home, source: path.join(f.root, "skills/codex-browser-plugin") };
+    fs.appendFileSync(f.rows[0]!.configPath, '[[skills.config]]\npath="codex-browser-plugin/SKILL.md"\nenabled=false\n');
     expect(inspectHarnessSkills(options).codexEnabled).toBe(false);
-    fs.appendFileSync(path.join(f.home, ".codex/skills/opencode-browser-plugin/SKILL.md"), "\nold content");
+    fs.appendFileSync(path.join(f.home, ".codex/skills/codex-browser-plugin/SKILL.md"), "\nold content");
     expect(inspectHarnessSkills(options).skills[0]!.parity).toBe(false);
   } finally { fs.rmSync(f.home, { recursive: true, force: true }); }
 });
@@ -132,7 +132,7 @@ test("setup --all recognizes an existing custom configuration without requiring 
     const result = await manageSetup(["--all", "--config", "codex=" + custom, "--json"], false, f.environment);
     expect(result.targets).toEqual(["codex"]);
     expect(parseToml(fs.readFileSync(custom, "utf8")).model).toBe("chosen");
-    expect(fs.readFileSync(f.rows[0]!.configPath, "utf8")).not.toContain("[mcp_servers.opencode-browser-plugin]");
+    expect(fs.readFileSync(f.rows[0]!.configPath, "utf8")).not.toContain("[mcp_servers.codex-browser-plugin]");
   } finally { fs.rmSync(f.home, { recursive: true, force: true }); }
 });
 
@@ -147,7 +147,7 @@ test("invalid targets and a failing native registration leave all harness config
     expect(f.rows.map(row => fs.readFileSync(row.configPath, "utf8"))).toEqual(before);
     expect(fs.existsSync(f.registration)).toBe(false);
     expect(fs.existsSync(path.join(f.dir, "runtime.json"))).toBe(false);
-    expect(fs.existsSync(path.join(f.home, ".codex/skills/opencode-browser-plugin/SKILL.md"))).toBe(false);
+    expect(fs.existsSync(path.join(f.home, ".codex/skills/codex-browser-plugin/SKILL.md"))).toBe(false);
   } finally { fs.rmSync(f.home, { recursive: true, force: true }); }
 });
 
@@ -157,7 +157,7 @@ test("setup help is noninteractive and never creates runtime or client files", (
     const before = f.rows.map(row => fs.readFileSync(row.configPath, "utf8"));
     const output = execFileSync(process.execPath, [path.join(process.cwd(), "src/cli/index.ts"), "setup", "--help"], {
       encoding: "utf8", timeout: 15000, windowsHide: true,
-      env: { ...process.env, OPENCODE_BROWSER_RUNTIME_DIR: f.dir, CODEX_HOME: path.join(f.home, ".codex") },
+      env: { ...process.env, CODEX_FIREFOX_RUNTIME_DIR: f.dir, CODEX_HOME: path.join(f.home, ".codex") },
     });
     expect(output).toContain("setup --all");
     expect(output).toContain("--dry-run");
@@ -169,13 +169,13 @@ test("setup help is noninteractive and never creates runtime or client files", (
 test("skill upgrades retain transaction backups without reporting them as stale instructions", () => {
   const f = fixture();
   try {
-    const source = path.join(f.root, "skills/opencode-browser-plugin");
+    const source = path.join(f.root, "skills/codex-browser-plugin");
     applyTransaction(planSkills(f.root, ["opencode"], false, f.home));
     fs.appendFileSync(path.join(source, "SKILL.md"), "\nUpdated recovery guidance.\n");
     const applied = applyTransaction(planSkills(f.root, ["opencode"], false, f.home));
     expect(applied.backups.length).toBeGreaterThan(0);
     expect(applied.backups.every(file => fs.existsSync(file))).toBe(true);
-    const target = path.join(f.home, ".agents/skills/opencode-browser-plugin");
+    const target = path.join(f.home, ".agents/skills/codex-browser-plugin");
     expect(directoryHash(target).sha256).toBe(directoryHash(source).sha256);
     fs.appendFileSync(path.join(target, "SKILL.md"), "\nStale edit.\n");
     expect(directoryHash(target).sha256).not.toBe(directoryHash(source).sha256);

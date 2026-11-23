@@ -22,7 +22,7 @@ function check(name: string, ok: unknown, details: Record<string, unknown> = {})
 export async function runDoctor({ json = false, repairRuntime = false } = {}) {
   const info = packageInfo();
   const dist = path.join(info.root, "dist");
-  const artifactDir = process.env.AGENT_BROWSER_ARTIFACT_DIR ?? process.env.OPENCODE_BROWSER_ARTIFACT_DIR ?? path.join(os.tmpdir(), "opencode-browser-plugin-artifacts");
+  const artifactDir = process.env.AGENT_BROWSER_ARTIFACT_DIR ?? process.env.CODEX_FIREFOX_ARTIFACT_DIR ?? path.join(os.tmpdir(), "codex-browser-plugin-artifacts");
   const agent = createBrowserAgent();
   let tools;
   try {
@@ -33,14 +33,14 @@ export async function runDoctor({ json = false, repairRuntime = false } = {}) {
   const checks = [
     check("node", Number.parseInt(process.versions.node, 10) >= 20, { version: process.versions.node }),
     check("runtime", Boolean(process.versions.bun) || Number.parseInt(process.versions.node, 10) >= 20, { bun: process.versions.bun ?? null, node: process.versions.node }),
-    check("package", info.name === "opencode-chromium" && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(info.version ?? ""), { name: info.name, version: info.version }),
+    check("package", info.name === "codex-for-firefox" && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(info.version ?? ""), { name: info.name, version: info.version }),
     check("build", fs.existsSync(path.join(dist, "build-manifest.json")), { path: "dist" }),
     check("four-tools", tools.length === 4, { tools: tools.map((tool) => tool.name) }),
-    check("artifact-directory", (() => { try { fs.mkdirSync(artifactDir, { recursive: true }); return fs.statSync(artifactDir).isDirectory(); } catch { return false; } })(), { configured: Boolean(process.env.AGENT_BROWSER_ARTIFACT_DIR ?? process.env.OPENCODE_BROWSER_ARTIFACT_DIR) }),
+    check("artifact-directory", (() => { try { fs.mkdirSync(artifactDir, { recursive: true }); return fs.statSync(artifactDir).isDirectory(); } catch { return false; } })(), { configured: Boolean(process.env.AGENT_BROWSER_ARTIFACT_DIR ?? process.env.CODEX_FIREFOX_ARTIFACT_DIR) }),
     check("extension", fs.existsSync(path.join(info.root, "extension", "manifest.json")), { installed: false, message: "Use check:extension for browser-profile discovery." }),
     check("native-host", fs.existsSync(path.join(info.root, "native-host", "dist", "runtime.js")), { installed: false, message: "Use install:native-host to register the host." }),
-    check("semantic-cache", true, { configured: Boolean(process.env.AGENT_BROWSER_SEMANTIC_DIR ?? process.env.OPENCODE_BROWSER_SEMANTIC_DIR) }),
-    check("qwen-cache", true, { configured: Boolean(process.env.AGENT_BROWSER_SEMANTIC_DIR ?? process.env.OPENCODE_BROWSER_SEMANTIC_DIR) }),
+    check("semantic-cache", true, { configured: Boolean(process.env.AGENT_BROWSER_SEMANTIC_DIR ?? process.env.CODEX_FIREFOX_SEMANTIC_DIR) }),
+    check("qwen-cache", true, { configured: Boolean(process.env.AGENT_BROWSER_SEMANTIC_DIR ?? process.env.CODEX_FIREFOX_SEMANTIC_DIR) }),
     check("schema-budget", Buffer.byteLength(JSON.stringify(tools)) < MAX_SCHEMA_BYTES, { bytes: Buffer.byteLength(JSON.stringify(tools)), maxBytes: MAX_SCHEMA_BYTES }),
     check("stale-client-paths", !fs.existsSync(path.join(info.root, ["opencode", "plugin"].join("-"))) && !fs.existsSync(path.join(info.root, ["codex", "adapter"].join("-"))), {}),
   ];
@@ -61,14 +61,14 @@ export async function runDoctor({ json = false, repairRuntime = false } = {}) {
     const rows = repairRuntime ? participants(runtimeDir()) : before;
     const staleIdle = rows.filter(row => !participantActive(row) && !participantBusy(row)).length;
     checks.push(check("runtime-participants", staleIdle === 0, { count: rows.length, staleIdle,
-      removed: before.length - rows.length, repairCommand: "opencode-chromium doctor --repair-runtime --json",
+      removed: before.length - rows.length, repairCommand: "codex-for-firefox doctor --repair-runtime --json",
       message: "Repair removes only dead, idle process records. Sessions and approvals are retained." }));
   } catch { checks.push(check("runtime-participants", false, { message: "Runtime process metadata could not be read. Preserve it and inspect locally before repairing." })); }
-  const skillInstallCommand = skillHealth.clients.length ? "opencode-chromium setup --targets " + skillHealth.clients.join(",") : "opencode-chromium setup --all";
+  const skillInstallCommand = skillHealth.clients.length ? "codex-for-firefox setup --targets " + skillHealth.clients.join(",") : "codex-for-firefox setup --all";
   const staleSkillTargets = skillHealth.skills.filter(skill => !skill.parity).map(skill => skill.path);
   checks.push(
     check("client-configuration", skillHealth.clients.length > 0, { clients: skillHealth.clients, installCommand: skillInstallCommand }),
-    check("skill-source", skillHealth.source, { path: "skills/opencode-browser-plugin" }),
+    check("skill-source", skillHealth.source, { path: "skills/codex-browser-plugin" }),
     check("skill-installed", skillHealth.source && skillHealth.skills.every(skill => skill.installed), { locations: skillHealth.skills.map(skill => skill.path), nativePlugins: skillHealth.nativePlugins, installCommand: skillInstallCommand }),
     check("skill-parity", staleSkillTargets.length === 0, { stale: staleSkillTargets, installCommand: skillInstallCommand }),
     check("skill-codex-config", skillHealth.codexEnabled, { path: codexConfigPath(), installCommand: skillInstallCommand }),

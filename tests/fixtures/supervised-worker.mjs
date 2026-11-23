@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import readline from "node:readline";
 const { createParticipant } = await import(pathToFileURL(process.env.TEST_PARTICIPANTS_MODULE).href);
 const pkg = JSON.parse(fs.readFileSync(path.resolve(path.dirname(process.argv[1]), "../../../package.json"), "utf8"));
-const activity = createParticipant(process.env.OPENCODE_BROWSER_RUNTIME_DIR, "runtime", pkg.version);
+const activity = createParticipant(process.env.CODEX_FIREFOX_RUNTIME_DIR, "runtime", pkg.version);
 const reply = (id, result) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n");
 const sessions = new Set();
 const cancelled = new Set();

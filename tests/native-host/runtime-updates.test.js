@@ -18,10 +18,10 @@ import { installPublishedUpdate,publishedVersion } from "../../src/management/ma
 
 function release(root, version) {
   fs.mkdirSync(root, { recursive: true });
-  fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "opencode-chromium", version, runtimeControllerProtocol: 2,
+  fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "codex-for-firefox", version, runtimeControllerProtocol: 2,
     toolContractVersion: Number(version.split(".")[0]) >= 2 ? 2 : 1,browserContractVersion: 1,supportedBrowserContractVersions: [1] }));
   const build = path.join(root, "dist/build-manifest.json"); fs.mkdirSync(path.dirname(build), { recursive: true });
-  fs.writeFileSync(build, JSON.stringify({ name: "opencode-chromium", version, sha256: "a".repeat(64) }));
+  fs.writeFileSync(build, JSON.stringify({ name: "codex-for-firefox", version, sha256: "a".repeat(64) }));
   for (const file of ["dist/cli/index.js", "dist/adapters/mcp/server.js", "dist/adapters/opencode/index.js", "native-host/dist/runtime.js", "extension/manifest.json", "extension-firefox/manifest.json"]) {
     const target = path.join(root, file); fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, file.endsWith(".json") ? JSON.stringify({ version }) : "// fixture\n");
@@ -36,7 +36,7 @@ function fixture(options = {}) {
   const manifest = path.join(dir, "runtime.json");
   fs.writeFileSync(manifest, JSON.stringify({ root, version: "1.9.2", channel: "production", autoUpdate: true, preserved: "yes" }));
   let installs = 0;
-  const updater = createRuntimeUpdater({ dir, install: async (stage, version) => { installs++; release(path.join(stage, "node_modules/opencode-chromium"), version); }, ...options });
+  const updater = createRuntimeUpdater({ dir, install: async (stage, version) => { installs++; release(path.join(stage, "node_modules/codex-for-firefox"), version); }, ...options });
   return { dir, root, manifest, updater, installs: () => installs, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 test("legacy state migrates to schema v2 and a validated release becomes desired without deleting the fallback", async () => {
@@ -108,7 +108,7 @@ test("rollback assigns fallback as desired and drains through the same path", as
 test("concurrent updaters install once and corrupt downloads never change desired", async () => {
   const f = fixture(); let installs = 0;
   try {
-    const install = async (stage, version) => { installs++; await new Promise(resolve => setTimeout(resolve, 30)); release(path.join(stage, "node_modules/opencode-chromium"), version); };
+    const install = async (stage, version) => { installs++; await new Promise(resolve => setTimeout(resolve, 30)); release(path.join(stage, "node_modules/codex-for-firefox"), version); };
     await Promise.all([createRuntimeUpdater({ dir: f.dir, install }).tick("1.9.3"), createRuntimeUpdater({ dir: f.dir, install }).tick("1.9.3")]);
     assert.equal(installs, 1);
     const broken = createRuntimeUpdater({ dir: f.dir, install: async () => { throw new Error("registry unavailable"); } });
@@ -121,8 +121,8 @@ test("concurrent updaters install once and corrupt downloads never change desire
 
 test("manual installation accepts only a stable version of the official package", async () => {
   await assert.rejects(publishedVersion(async () => ({ name: "another-package", version: "1.9.3" })));
-  await assert.rejects(publishedVersion(async () => ({ name: "opencode-chromium", version: "1.9.4-dev.1" })));
-  assert.equal(await publishedVersion(async () => ({ name: "opencode-chromium", version: "1.9.4" })), "1.9.4");
+  await assert.rejects(publishedVersion(async () => ({ name: "codex-for-firefox", version: "1.9.4-dev.1" })));
+  assert.equal(await publishedVersion(async () => ({ name: "codex-for-firefox", version: "1.9.4" })), "1.9.4");
 });
 test("startup takes a lease under the activation lock; exited-process leases are reaped", async () => {
   const f = fixture();

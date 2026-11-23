@@ -56,7 +56,7 @@ test("Claude Code and Desktop refresh only their own live plugin links", async (
 test("a Codex plugin that never connected requests the verified plugin reload instead of reinstalling or claiming success", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "harness-controls-"));
   try {
-    const file = path.join(dir, "config.toml"), config = '[plugins."opencode-browser-plugin@quindart-browser"]\nenabled=true\n';
+    const file = path.join(dir, "config.toml"), config = '[plugins."codex-browser-plugin@showhoo-browser"]\nenabled=true\n';
     fs.writeFileSync(file, config);
     const result = await reconnectHarness("codex", dir, { controls: () => [], detect: () => [{ id: "codex", label: "Codex", installed: true, detected: true, version: "0.164.0", configPath: file, supported: true, restart: "terminal", executable: null, managed: true }],
       run: async () => { throw new Error("Must not start, reinstall or restart the harness"); } });

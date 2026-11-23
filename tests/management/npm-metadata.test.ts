@@ -14,7 +14,7 @@ test("release lookup tolerates slow registry responses and preserves configured 
     res.setHeader("content-type", "application/json");
     if (rejected) { res.writeHead(401); res.end(JSON.stringify({ error: "synthetic-registry-token" })); return; }
     // Exceed the former 15-second process timeout with a real npm request.
-    setTimeout(() => res.end(JSON.stringify({ name: "opencode-chromium", "dist-tags": { latest: "1.10.1" }, versions: { "1.10.1": { name: "opencode-chromium", version: "1.10.1" } } })), 16000);
+    setTimeout(() => res.end(JSON.stringify({ name: "codex-for-firefox", "dist-tags": { latest: "1.10.1" }, versions: { "1.10.1": { name: "codex-for-firefox", version: "1.10.1" } } })), 16000);
   });
   try {
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -24,7 +24,7 @@ test("release lookup tolerates slow registry responses and preserves configured 
     const env = { ...process.env, npm_config_userconfig: userconfig, npm_config_registry: `http://127.0.0.1:${port}/`, npm_config_cache: path.join(root, "cache") };
     const metadata = await npmMetadata({ cwd: root, env });
     expect(await publishedVersion(async () => metadata)).toBe("1.10.1");
-    expect(requests.some(url => url.startsWith("/opencode-chromium"))).toBe(true);
+    expect(requests.some(url => url.startsWith("/codex-for-firefox"))).toBe(true);
     expect(authenticated).toBe(true);
     expect(JSON.stringify(metadata)).not.toContain("synthetic-registry-token");
     rejected = true;

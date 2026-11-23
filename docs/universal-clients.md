@@ -3,7 +3,7 @@
 All supported clients call the same `AgentBrowserRuntime`.
 
 ```js
-import { createBrowserAgent } from "opencode-chromium/sdk";
+import { createBrowserAgent } from "codex-for-firefox/sdk";
 
 const agent = createBrowserAgent();
 const tools = agent.tools("openai");
@@ -25,22 +25,22 @@ The same runtime also supports lazy capabilities. Every client requests the netw
 
 ## Agent Skills surface
 
-The bundled skill ([`skills/opencode-browser-plugin/SKILL.md`](../skills/opencode-browser-plugin/SKILL.md)) follows the open [Agent Skills](https://agentskills.io) standard, so any skills-compatible client can discover it from the standard locations without a provider-specific adapter.
+The bundled skill ([`skills/codex-browser-plugin/SKILL.md`](../skills/codex-browser-plugin/SKILL.md)) follows the open [Agent Skills](https://agentskills.io) standard, so any skills-compatible client can discover it from the standard locations without a provider-specific adapter.
 
 Install it for every compatible client at once:
 
 ```powershell
-opencode-chromium install --client skills
-opencode-chromium install --client skills --dry-run
-opencode-chromium uninstall --client skills
+codex-for-firefox install --client skills
+codex-for-firefox install --client skills --dry-run
+codex-for-firefox uninstall --client skills
 ```
 
 `install --client skills` copies the skill to:
 
-- `~/.codex/skills/opencode-browser-plugin/` — this Codex build's user skill home
-- `~/.claude/skills/opencode-browser-plugin/` — Claude Code, OpenCode, Cursor, Copilot
-- `~/.agents/skills/opencode-browser-plugin/` — the cross-provider standard location
+- `~/.codex/skills/codex-browser-plugin/` — this Codex build's user skill home
+- `~/.claude/skills/codex-browser-plugin/` — Claude Code, OpenCode, Cursor, Copilot
+- `~/.agents/skills/codex-browser-plugin/` — the cross-provider standard location
 
 For Codex it also updates `~/.codex/config.toml`: it backs up the file, removes any stale `[[skills.config]]` entry pointing at the legacy `opencode-browser-adapter` skill, and appends an enabled `[[skills.config]]` entry for the installed `SKILL.md` (this Codex build requires explicit enablement rather than pure auto-discovery). Uninstall removes the skill directories and the config entry, and never touches unrelated skills.
 
-The skill ships with [`agents/openai.yaml`](../skills/opencode-browser-plugin/agents/openai.yaml) so ChatGPT and Codex desktop can present it in the Skills picker and declare the browser MCP connector as a dependency.
+The skill ships with [`agents/openai.yaml`](../skills/codex-browser-plugin/agents/openai.yaml) so ChatGPT and Codex desktop can present it in the Skills picker and declare the browser MCP connector as a dependency.

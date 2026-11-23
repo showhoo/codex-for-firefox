@@ -28,7 +28,7 @@ export function localValue(value: unknown): Script.LocalValue {
 
 export function firefoxConfigPath(profileId: string) {
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(profileId ?? "")) throw new Error("Invalid Firefox profile ID");
-  const base = process.env.OPENCODE_BROWSER_RUNTIME_DIR ?? (process.platform === "win32" ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "OpenCode", "browser") : path.join(os.homedir(), ".config", "opencode", "browser"));
+  const base = process.env.CODEX_FIREFOX_RUNTIME_DIR ?? (process.platform === "win32" ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "CodexFirefox", "browser") : path.join(os.homedir(), ".config", "codexfirefox", "browser"));
   return path.join(base, "firefox", `${profileId}.json`);
 }
 export function validateEndpoint(value: unknown) {
@@ -301,7 +301,7 @@ export function createFirefoxHost({ getProfile, onEvent }: { getProfile(): Pick<
     const profile = getProfile();
     if (!profile || !/Firefox|LibreWolf/i.test(profile.browserName ?? "")) throw new Error("Firefox transport requires a registered Firefox profile");
     const file = firefoxConfigPath(profile.profileId);
-    if (!fs.existsSync(file)) throw new Error(`Firefox setup required: run opencode-chromium firefox configure --profile ${profile.profileId} --port PORT; launch that profile with --remote-debugging-port PORT`);
+    if (!fs.existsSync(file)) throw new Error(`Firefox setup required: run codex-for-firefox firefox configure --profile ${profile.profileId} --port PORT; launch that profile with --remote-debugging-port PORT`);
     const configured = validateEndpoint(record((JSON.parse(fs.readFileSync(file, "utf8")) as unknown)).endpoint);
     if (!backend || endpoint !== configured) { await backend?.close(); endpoint = configured; backend = new FirefoxBackend({ endpoint, onEvent }); }
     if (method === "firefox.attach") return backend.attach(number(params.tabId, "tabId"), text(params.marker, "marker"), number(params.deadlineAt, "deadlineAt", Date.now() + 10000));

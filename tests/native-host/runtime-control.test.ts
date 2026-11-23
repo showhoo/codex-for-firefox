@@ -16,11 +16,11 @@ import { desiredRuntime } from "../../src/shared/runtime-config.ts";
 
 function fixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "runtime-control-"));
-  const oldRoot = path.join(dir, "releases/1.10.1/node_modules/opencode-chromium");
-  const nextRoot = path.join(dir, "releases/1.10.2/node_modules/opencode-chromium");
+  const oldRoot = path.join(dir, "releases/1.10.1/node_modules/codex-for-firefox");
+  const nextRoot = path.join(dir, "releases/1.10.2/node_modules/codex-for-firefox");
   for (const [root,version] of [[oldRoot,"1.10.1"],[nextRoot,"1.10.2"]]) {
     fs.mkdirSync(root, { recursive: true });
-    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "opencode-chromium",version,toolContractVersion: 1 }));
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "codex-for-firefox",version,toolContractVersion: 1 }));
   }
   fs.writeFileSync(path.join(dir, "runtime.json"), JSON.stringify({ root: oldRoot,version: "1.10.1",channel: "production",autoUpdate: true,
     stagedRelease: { root: nextRoot,version: "1.10.2" } }));
@@ -89,9 +89,9 @@ test("old Web Store extensions keep a compatible worker while newer extensions a
   try {
     const desired = { root: f.nextRoot,version: "2.0.0",contractVersion: 2 };
     const fallback = { root: f.oldRoot,version: "1.11.0",contractVersion: 1 };
-    fs.writeFileSync(path.join(desired.root, "package.json"), JSON.stringify({ name: "opencode-chromium",version: desired.version,
+    fs.writeFileSync(path.join(desired.root, "package.json"), JSON.stringify({ name: "codex-for-firefox",version: desired.version,
       browserContractVersion: 2,supportedBrowserContractVersions: [2] }));
-    fs.writeFileSync(path.join(fallback.root, "package.json"), JSON.stringify({ name: "opencode-chromium",version: fallback.version,
+    fs.writeFileSync(path.join(fallback.root, "package.json"), JSON.stringify({ name: "codex-for-firefox",version: fallback.version,
       browserContractVersion: 1,supportedBrowserContractVersions: [1] }));
     const activation = { root: desired.root,version: desired.version,desired,fallback };
     assert.equal(browserContractFromHello({}), 1, "pre-contract extensions negotiate as browser contract 1");
@@ -99,7 +99,7 @@ test("old Web Store extensions keep a compatible worker while newer extensions a
     assert.equal(selectBrowserRelease(activation, 2)?.root, desired.root);
     assert.deepEqual(browserCompatibilityStatus(activation, fallback, 1), { compatible: true,extensionContractVersion: 1,
       runtimeContractVersions: [1],runtimeVersion: "1.11.0",selection: "fallback" });
-    fs.writeFileSync(path.join(desired.root, "package.json"), JSON.stringify({ name: "opencode-chromium",version: desired.version,
+    fs.writeFileSync(path.join(desired.root, "package.json"), JSON.stringify({ name: "codex-for-firefox",version: desired.version,
       browserContractVersion: 2,supportedBrowserContractVersions: [1,2] }));
     assert.equal(selectBrowserRelease(activation, 1)?.root, desired.root, "bridge releases adopt immediately even before store review completes");
   } finally { f.cleanup(); }

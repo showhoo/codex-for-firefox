@@ -14,7 +14,7 @@ For an unpacked extension stuck on an old version, inspect its exact Loaded from
 
 Report **MCP_TOOLS_UNAVAILABLE** and explain that the skill is installed but the chat's browser tools were not registered. Codex can retain a failed connection after the launcher or installation has been repaired. Give the user this targeted recovery:
 
-1. Open **Plugins → OpenCode Browser Plugin → Manage**.
+1. Open **Plugins → Codex for Firefox Plugin → Manage**.
 2. **Disable the plugin, then enable it again.** Keep Codex and the other agents running; do not uninstall the plugin or restart the app.
 3. Return to the same chat, invoke the skill again, and retry `browser_session` once with the intended profile.
 
@@ -45,16 +45,16 @@ The managed supervisor forwards initialization without prefetching tools/resourc
 
 ## Tools exist, browser discovery fails
 
-For transport timeouts, read the automatic CLI doctor's `recovery` result before another browser action. The connection-only check probes the live extension, rather than trusting the host's cached connected flag. A healthy result does not prove that the original mutation failed or succeeded. Inspect that same session's tabs, health and current page before continuing. The runtime does not replay uncertain mutations. If automatic diagnostics cannot complete, run `opencode-chromium doctor --repair-runtime --json` from a permitted local terminal and apply one targeted repair from its checks.
+For transport timeouts, read the automatic CLI doctor's `recovery` result before another browser action. The connection-only check probes the live extension, rather than trusting the host's cached connected flag. A healthy result does not prove that the original mutation failed or succeeded. Inspect that same session's tabs, health and current page before continuing. The runtime does not replay uncertain mutations. If automatic diagnostics cannot complete, run `codex-for-firefox doctor --repair-runtime --json` from a permitted local terminal and apply one targeted repair from its checks.
 
 | Error | Recovery |
 | --- | --- |
-| `BROWSER_HOST_UNRESPONSIVE` | Run `opencode-chromium doctor --repair-runtime --json` from the installed release. This removes records belonging to dead, idle processes while retaining unfinished sessions and approvals. Retry once, then reconnect the extension if its host still fails to answer. |
+| `BROWSER_HOST_UNRESPONSIVE` | Run `codex-for-firefox doctor --repair-runtime --json` from the installed release. This removes records belonging to dead, idle processes while retaining unfinished sessions and approvals. Retry once, then reconnect the extension if its host still fails to answer. |
 | `BROWSER_HOST_ACCESS_DENIED` | Explain that the server cannot access the registered local host. Use the client's permitted local-server execution or approval mechanism. Reinstalling the extension does not grant sandbox access. |
 | `NO_BROWSER_PROFILE` | Check that the browser is running and its extension is enabled and connected; use the installation/discovery topics in the troubleshooting guide. |
 | `PROFILE_SELECTION_REQUIRED` | Use the user's intended profile; do not select an unrelated signed-in profile. |
 
-Use the installed CLI directly if npm startup is broken; after repairing the cache, `npx -y opencode-chromium@latest doctor --repair-runtime --json` is an alternative. Explain that a version mismatch may require an update, while missing tools with matching versions may be a startup failure.
+Use the installed CLI directly if npm startup is broken; after repairing the cache, `npx -y codex-for-firefox@latest doctor --repair-runtime --json` is an alternative. Explain that a version mismatch may require an update, while missing tools with matching versions may be a startup failure.
 
 ## Codex shows an older plugin version
 
@@ -63,10 +63,10 @@ The plugin catalog, installed skill, npm CLI, browser extension, and managed run
 For released versions, register the GitHub marketplace once:
 
 ```sh
-codex plugin marketplace add Quindart-com/opencode-chromium --ref master --sparse .codex-plugin --sparse .agents/plugins --sparse skills --sparse docs --sparse assets
+codex plugin marketplace add Quindart-com/codex-for-firefox --ref master --sparse .codex-plugin --sparse .agents/plugins --sparse skills --sparse docs --sparse assets
 ```
 
-Refresh an existing snapshot with `codex plugin marketplace upgrade quindart-browser`, reopen the plugin browser, choose Quindart Browser, and install/update the displayed release. An older open development checkout can expose its own older project catalog. GitHub-backed marketplaces still use local snapshots; do not promise that Codex polls a raw GitHub file on every request or immediately adopts every upstream change.
+Refresh an existing snapshot with `codex plugin marketplace upgrade showhoo-browser`, reopen the plugin browser, choose Quindart Browser, and install/update the displayed release. An older open development checkout can expose its own older project catalog. GitHub-backed marketplaces still use local snapshots; do not promise that Codex polls a raw GitHub file on every request or immediately adopts every upstream change.
 
 Production native-host startup schedules marketplace repair independently of MCP startup, then checks on a bounded schedule. The helper restores an enabled plugin's missing upstream source, upgrades its Git snapshot and installs through the supported Codex CLI. It verifies the actual cached plugin manifest and local launcher before recording success; same-version catalogs are rechecked after six hours and failures retry after backoff. Explicitly local or pinned catalogs, development checkouts and other marketplaces are preserved. Catalog installation does not reload a failed chat connection: Codex still owns that step.
 

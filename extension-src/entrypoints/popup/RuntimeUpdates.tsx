@@ -71,6 +71,6 @@ export default function RuntimeUpdates() {
     {!needsSetup && updates?.reason && <p className="help-note">{updates.reason}</p>}
     {updates?.supported && <p className="help-note">{t("runtimeVersions", [desiredVersion, activeVersions.join(", ") || t("noWorkers")])}{(updates.staged?.version ?? updates.stagedVersion) ? " " + t("runtimeDownloaded", updates.staged?.version ?? updates.stagedVersion ?? "") : ""}{updates.blockerCount ? " " + t("runtimeWaiting", String(updates.blockerCount)) : ""}</p>}
     {!!updates?.components?.length && <ul className="runtime-components">{updates.components.map((component, index) => <li key={`${component.component}-${component.label ?? index}`}><span>{component.label ?? component.component}</span><strong>{component.version ?? t("memoryUnknown")}</strong><small>{component.state}</small></li>)}</ul>}
-    <a href="https://quindart-com.github.io/opencode-chromium/updates/" target="_blank" rel="noopener noreferrer">{t("whatsNew")}</a>
+    <a href="https://github.com/showhoo/codex-for-firefox/releases" target="_blank" rel="noopener noreferrer">{t("whatsNew")}</a>
   </section>;
 }

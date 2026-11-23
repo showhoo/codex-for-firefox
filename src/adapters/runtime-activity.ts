@@ -25,9 +25,9 @@ export function trackRuntime(runtime: AgentBrowserRuntime) {
 }
 function createTracker(runtime: AgentBrowserRuntime) {
   const reference = new WeakRef(runtime); activeRuntimes.add(reference);
-  const dir = process.env.OPENCODE_BROWSER_RUNTIME_DIR;
+  const dir = process.env.CODEX_FIREFOX_RUNTIME_DIR;
   const participant = dir && fs.existsSync(path.join(dir, "runtime.json")) ? createParticipant(dir, "runtime", PLUGIN_VERSION) : null;
-  if (participant) process.env.OPENCODE_BROWSER_COORDINATED = "1";
+  if (participant) process.env.CODEX_FIREFOX_COORDINATED = "1";
   const snapshot = () => {
     const now = Date.now();
     const approvals = runtime.approvals ?? new Map(), sessions = runtime.sessions ?? new Map();

@@ -4,14 +4,14 @@ Contributions are welcome.
 
 ## Bug reports and questions
 
-Use the [bug report form](https://github.com/Quindart-com/opencode-chromium/issues/new?template=bug_report.yml) for broken behavior. Include reproduction steps, expected and actual results, runtime and extension versions, browser, operating system, and client details. Unknown versions are acceptable; a small example with synthetic data is more useful than a large private log.
+Use the [bug report form](https://github.com/showhoo/codex-for-firefox/issues/new?template=bug_report.yml) for broken behavior. Include reproduction steps, expected and actual results, runtime and extension versions, browser, operating system, and client details. Unknown versions are acceptable; a small example with synthetic data is more useful than a large private log.
 
-Issues and attachments are public. Remove credentials, cookies, personal information, private URLs, local user paths, and confidential page contents. Do not upload browser profiles or full configuration files. Follow [SECURITY.md](SECURITY.md) for vulnerability reports, and use [Discussions](https://github.com/Quindart-com/opencode-chromium/discussions) for usage questions.
+Issues and attachments are public. Remove credentials, cookies, personal information, private URLs, local user paths, and confidential page contents. Do not upload browser profiles or full configuration files. Follow [SECURITY.md](SECURITY.md) for vulnerability reports, and use [Discussions](https://github.com/showhoo/codex-for-firefox/discussions) for usage questions.
 
 ## Feature proposals
 
 The roadmap is user-driven. Propose ideas as a
-[feature request discussion](https://github.com/Quindart-com/opencode-chromium/discussions/categories/feature-requests)
+[feature request discussion](https://github.com/showhoo/codex-for-firefox/discussions/categories/feature-requests)
 rather than a GitHub issue:
 
 - Describe the problem and the workflow it should unlock, not just a solution

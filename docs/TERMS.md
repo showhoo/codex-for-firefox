@@ -1,9 +1,10 @@
 # Terms of Use
 
-**Effective date:** August 13, 2026
+**Effective date:** November 23, 2026 (fork of the August 13, 2026 upstream terms)
 
-These terms govern your use of the **opencode-chromium** extension for
-Chromium-based browsers, published by Quindart ("we", "us").
+These terms govern your use of the **Codex for Firefox** extension for
+Firefox-based browsers, published as a community fork of `opencode-chromium` (MIT)
+by independent contributors ("we", "us").
 
 ## Acceptance
 
@@ -35,7 +36,7 @@ actions will not cause errors on sites you visit.
 
 ## Limitation of liability
 
-To the maximum extent permitted by law, Quindart is not liable for any damages
+To the maximum extent permitted by law, the extension maintainers are not liable for any damages
 arising out of or in connection with the use of the extension, including lost
 data, lost time, or damage to third-party accounts, even if advised of the
 possibility of such damages.
@@ -43,7 +44,7 @@ possibility of such damages.
 ## Privacy
 
 Use of the extension is covered by our Privacy Policy, available at
-https://quindart-com.github.io/opencode-chromium/PRIVACY.html
+https://github.com/showhoo/codex-for-firefox/blob/master/docs/PRIVACY.md
 
 ## Termination
 
@@ -58,6 +59,6 @@ acceptance.
 
 ## Contact
 
-Questions? Email **contact@quindart.com**
+Questions? Open an issue at **https://github.com/showhoo/codex-for-firefox/issues**
 
-Website: [quindart.com](https://quindart.com)
+Upstream project: [Quindart-com/opencode-chromium](https://github.com/Quindart-com/opencode-chromium)

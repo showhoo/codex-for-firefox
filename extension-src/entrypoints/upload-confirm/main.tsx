@@ -26,7 +26,7 @@ function ConfirmUpload() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); setBusy(false); }
   }
   return <main className="upload-confirm">
-    <header className="upload-identity"><img src="/images/icon32.png" width="32" height="32" alt="" /><span>opencode-chromium</span></header>
+    <header className="upload-identity"><img src="/images/icon32.png" width="32" height="32" alt="" /><span>codex-for-firefox</span></header>
     <h1>{browser.i18n.getMessage("uploadTitle")}</h1>
     {request ? <>
       <p>{browser.i18n.getMessage(request.files.length === 1 ? "uploadSendOne" : "uploadSendMany")}</p>
@@ -46,7 +46,7 @@ function ConfirmUpload() {
   </main>;
 }
 setDocumentLanguage();
-document.title = `${browser.i18n.getMessage("uploadTitle")} · opencode-chromium`;
+document.title = `${browser.i18n.getMessage("uploadTitle")} · Codex for Firefox`;
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing upload confirmation root");
 createRoot(root).render(<ConfirmUpload />);

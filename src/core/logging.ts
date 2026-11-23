@@ -14,7 +14,7 @@ export function redact(value: unknown, { key = "" }: { key?: string } = {}): unk
 }
 
 type LogLevel = "debug" | "info" | "warn" | "error";
-export function createLogger({ name = "opencode-browser-plugin", sink = process.stderr, level = "info", clock = () => new Date().toISOString() }: { name?: string; sink?: { write(text: string): unknown }; level?: LogLevel; clock?: () => string } = {}) {
+export function createLogger({ name = "codex-browser-plugin", sink = process.stderr, level = "info", clock = () => new Date().toISOString() }: { name?: string; sink?: { write(text: string): unknown }; level?: LogLevel; clock?: () => string } = {}) {
   const levels = { debug: 10, info: 20, warn: 30, error: 40 };
   const threshold = levels[level] ?? levels.info;
   function write(kind: LogLevel, message: string, data: Record<string, unknown> = {}) {

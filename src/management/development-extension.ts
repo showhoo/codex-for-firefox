@@ -19,7 +19,7 @@ export async function publishDevelopmentExtension({ root, dir, output, dryRun = 
 }) {
   root = path.resolve(root); dir = path.resolve(dir);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { name?: string; version?: string };
-  if (pkg.name !== "opencode-chromium" || !pkg.version || !fs.existsSync(path.join(root, "extension-src"))) throw new Error("Select an opencode-chromium source checkout with --source <directory>");
+  if (pkg.name !== "codex-for-firefox" || !pkg.version || !fs.existsSync(path.join(root, "extension-src"))) throw new Error("Select an codex-for-firefox source checkout with --source <directory>");
   let linked: { sourceRoot?: string; extensionPath?: string } = {};
   try { linked = JSON.parse(fs.readFileSync(path.join(dir, "development-extension.json"), "utf8")) as typeof linked; } catch { /* First local build. */ }
   const fingerprint = sourceFingerprint(root), extensionPath = path.resolve(output ?? (linked.sourceRoot === root && linked.extensionPath ? linked.extensionPath : path.join(dir, "extension")));
@@ -28,7 +28,7 @@ export async function publishDevelopmentExtension({ root, dir, output, dryRun = 
   if (fs.existsSync(extensionPath) && fs.readdirSync(extensionPath).length) {
     let previous: { name?: string } = {};
     try { previous = JSON.parse(fs.readFileSync(path.join(extensionPath, "manifest.json"), "utf8")) as typeof previous; } catch { /* Reject unrecognized directories below. */ }
-    if (!["opencode-chromium", "opencode-browser-plugin", "__MSG_extensionName__"].includes(previous.name ?? "")) throw new Error("Output is not an existing OpenCode Browser extension; choose an empty directory");
+    if (!["codex-for-firefox", "codex-browser-plugin", "__MSG_extensionName__"].includes(previous.name ?? "")) throw new Error("Output is not an existing Codex for Firefox extension; choose an empty directory");
   }
   const versionName = `${pkg.version} dev ${fingerprint.slice(0, 8)}`;
   if (dryRun) return { dryRun: true, sourceRoot: root, extensionPath, version: pkg.version, versionName, fingerprint };

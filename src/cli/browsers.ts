@@ -86,7 +86,7 @@ function localAppData() {
   return process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
 }
 
-const browserEnv = (browser: string, suffix: string) => process.env["OPENCODE_BROWSER_" + browser.toUpperCase() + "_" + suffix];
+const browserEnv = (browser: string, suffix: string) => process.env["CODEX_FIREFOX_" + browser.toUpperCase() + "_" + suffix];
 
 export function browserUserDataRoot(browser: string) {
   const override = BROWSERS[browser] && browserEnv(browser, "USER_DATA_DIR");

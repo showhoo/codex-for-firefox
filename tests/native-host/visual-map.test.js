@@ -6,9 +6,9 @@ import { test } from "bun:test";
 import { handleVisualHostMethod, setVisualSettings, visualDataDir } from "../../native-host/src/visual-map.ts";
 
 test("persists visual settings in configured local directory", () => {
-  const previous = process.env.OPENCODE_BROWSER_VISUAL_DIR;
+  const previous = process.env.CODEX_FIREFOX_VISUAL_DIR;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-browser-visual-test-"));
-  process.env.OPENCODE_BROWSER_VISUAL_DIR = dir;
+  process.env.CODEX_FIREFOX_VISUAL_DIR = dir;
 
   try {
     const status = setVisualSettings({ enabled: true, modelId: "grounding-dino-tiny", threshold: 0.33 });
@@ -20,8 +20,8 @@ test("persists visual settings in configured local directory", () => {
     assert.equal(fs.existsSync(path.join(dir, "settings.json")), true);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.OPENCODE_BROWSER_VISUAL_DIR;
-    else process.env.OPENCODE_BROWSER_VISUAL_DIR = previous;
+    if (previous === undefined) delete process.env.CODEX_FIREFOX_VISUAL_DIR;
+    else process.env.CODEX_FIREFOX_VISUAL_DIR = previous;
   }
 });
 
@@ -34,9 +34,9 @@ test("visual host method returns model metadata without loading model", async ()
 });
 
 test("visual screenshot mapping stays disabled until enabled or forced", async () => {
-  const previous = process.env.OPENCODE_BROWSER_VISUAL_DIR;
+  const previous = process.env.CODEX_FIREFOX_VISUAL_DIR;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-browser-visual-test-"));
-  process.env.OPENCODE_BROWSER_VISUAL_DIR = dir;
+  process.env.CODEX_FIREFOX_VISUAL_DIR = dir;
 
   try {
     setVisualSettings({ enabled: false, modelId: "grounding-dino-tiny" });
@@ -45,7 +45,7 @@ test("visual screenshot mapping stays disabled until enabled or forced", async (
     assert.deepEqual(result, { enabled: false, used: false, elements: [] });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
-    if (previous === undefined) delete process.env.OPENCODE_BROWSER_VISUAL_DIR;
-    else process.env.OPENCODE_BROWSER_VISUAL_DIR = previous;
+    if (previous === undefined) delete process.env.CODEX_FIREFOX_VISUAL_DIR;
+    else process.env.CODEX_FIREFOX_VISUAL_DIR = previous;
   }
 });

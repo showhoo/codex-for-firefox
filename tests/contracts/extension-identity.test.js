@@ -11,10 +11,10 @@ test("localized release identity resolves the canonical English name and rejects
     fs.mkdirSync(path.join(root, "_locales/en"), { recursive: true });
     const file = path.join(root, "_locales/en/messages.json");
     expect(extensionDisplayName(manifest, root)).toBeNull();
-    fs.writeFileSync(file, JSON.stringify({ extensionName: { message: "opencode-chromium" } }));
-    expect(extensionDisplayName(manifest, root)).toBe("opencode-chromium");
+    fs.writeFileSync(file, JSON.stringify({ extensionName: { message: "codex-for-firefox" } }));
+    expect(extensionDisplayName(manifest, root)).toBe("codex-for-firefox");
     fs.writeFileSync(file, JSON.stringify({ extensionName: { message: "different" } }));
-    expect(extensionDisplayName(manifest, root)).not.toBe("opencode-chromium");
+    expect(extensionDisplayName(manifest, root)).not.toBe("codex-for-firefox");
     expect(extensionDisplayName({ ...manifest, default_locale: "../other" }, root)).toBeNull();
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

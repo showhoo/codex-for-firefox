@@ -9,7 +9,7 @@ import { submit } from "publish-browser-extension";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-const EXPECTED_EXTENSION_ID = "hdljmmpfnhojebplbbgdgejoobmjcbml";
+const EXPECTED_EXTENSION_ID = "CHROME_STORE_ID_UNPUBLISHED";
 
 const args = process.argv.slice(2);
 function flagValue(name, fallback) {
@@ -21,7 +21,7 @@ function flagValue(name, fallback) {
 }
 
 const dryRun = args.includes("--dry-run");
-const zip = flagValue("zip", null) ?? path.join(root, "dist-extension", `opencode-chromium-${packageJson.version}-chrome.zip`);
+const zip = flagValue("zip", null) ?? path.join(root, "dist-extension", `codex-for-firefox-${packageJson.version}-chrome.zip`);
 const clientId = flagValue("client-id", null) ?? process.env.CHROME_CLIENT_ID;
 const clientSecret = flagValue("client-secret", null) ?? process.env.CHROME_CLIENT_SECRET;
 const refreshToken = flagValue("refresh-token", null) ?? process.env.CHROME_REFRESH_TOKEN;

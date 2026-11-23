@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { diagnosticReport, pluginLaunch, probeMcp, quarantineBrokenCache } from "../../skills/opencode-browser-plugin/scripts/diagnose-mcp.mjs";
+import { diagnosticReport, pluginLaunch, probeMcp, quarantineBrokenCache } from "../../skills/codex-browser-plugin/scripts/diagnose-mcp.mjs";
 
 test("missing chat tools after successful startup require a scoped plugin reload, without leaking logs or suggesting an app restart", () => {
   const result = { ok: true, code: "MCP_READY", tools: ["browser_session"], serverVersion: "1.10.2", stderr: "private startup output" };
@@ -15,7 +15,7 @@ test("missing chat tools after successful startup require a scoped plugin reload
   assert.equal(report.requestedVersion, "1.10.1");
   assert.deepEqual(report.tools, result.tools);
   assert.equal(report.stderr, undefined);
-  assert.match(report.reloadSteps[0], /Plugins → OpenCode Browser Plugin → Manage/);
+  assert.match(report.reloadSteps[0], /Plugins → Codex for Firefox Plugin → Manage/);
   assert.match(report.reloadSteps[1], /Disable.*enable/);
   assert.match(report.reloadSteps[2], /same chat.*skill.*browser_session/);
   assert.match(report.next, /Reloading only the skill does not reconnect MCP/);
@@ -62,15 +62,15 @@ test("cache recovery preserves only this runtime's identified npm entry and reje
     const cache = path.join(root, "cache"), entry = path.join(cache, "_npx", "abc123");
     const unrelated = path.join(cache, "_npx", "def456");
     for (const dir of [entry, unrelated]) {
-      fs.mkdirSync(path.join(dir, "node_modules", "opencode-chromium"), { recursive: true });
-      fs.writeFileSync(path.join(dir, "node_modules", "opencode-chromium", "package.json"), '{"name":"opencode-chromium"}');
+      fs.mkdirSync(path.join(dir, "node_modules", "codex-for-firefox"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "node_modules", "codex-for-firefox", "package.json"), '{"name":"codex-for-firefox"}');
     }
     const error = `Cannot find package '${entry}/node_modules/dependency/index.js'`;
     assert.throws(() => quarantineBrokenCache(error, path.join(root, "elsewhere")));
     assert.equal(fs.existsSync(entry), true);
     const backup = quarantineBrokenCache(error, cache);
     assert.equal(fs.existsSync(entry), false); assert.equal(fs.existsSync(backup), true); assert.equal(fs.existsSync(unrelated), true);
-    fs.writeFileSync(path.join(unrelated, "node_modules", "opencode-chromium", "package.json"), '{"name":"different-package"}');
+    fs.writeFileSync(path.join(unrelated, "node_modules", "codex-for-firefox", "package.json"), '{"name":"different-package"}');
     assert.throws(() => quarantineBrokenCache(`Cannot find package '${unrelated}/node_modules/dependency/index.js'`, cache), /does not contain/);
     assert.equal(fs.existsSync(unrelated), true);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
@@ -81,16 +81,16 @@ test("cache recovery accepts a symlinked cache parent but rejects a symlinked ca
   try {
     const cache = path.join(root, "cache"), alias = path.join(root, "alias");
     const entry = path.join(cache, "_npx", "abc123");
-    fs.mkdirSync(path.join(entry, "node_modules", "opencode-chromium"), { recursive: true });
-    fs.writeFileSync(path.join(entry, "node_modules", "opencode-chromium", "package.json"), '{"name":"opencode-chromium"}');
+    fs.mkdirSync(path.join(entry, "node_modules", "codex-for-firefox"), { recursive: true });
+    fs.writeFileSync(path.join(entry, "node_modules", "codex-for-firefox", "package.json"), '{"name":"codex-for-firefox"}');
     fs.symlinkSync(cache, alias, process.platform === "win32" ? "junction" : "dir");
     const aliasedEntry = path.join(alias, "_npx", "abc123");
     const backup = quarantineBrokenCache(`Cannot find package '${aliasedEntry}/node_modules/dependency/index.js'`, cache);
     assert.equal(fs.existsSync(backup), true);
 
     const external = path.join(root, "external");
-    fs.mkdirSync(path.join(external, "node_modules", "opencode-chromium"), { recursive: true });
-    fs.writeFileSync(path.join(external, "node_modules", "opencode-chromium", "package.json"), '{"name":"opencode-chromium"}');
+    fs.mkdirSync(path.join(external, "node_modules", "codex-for-firefox"), { recursive: true });
+    fs.writeFileSync(path.join(external, "node_modules", "codex-for-firefox", "package.json"), '{"name":"codex-for-firefox"}');
     const link = path.join(cache, "_npx", "def456");
     fs.symlinkSync(external, link, process.platform === "win32" ? "junction" : "dir");
     assert.throws(() => quarantineBrokenCache(`Cannot find package '${link}/node_modules/dependency/index.js'`, cache), /outside the expected npm cache/);

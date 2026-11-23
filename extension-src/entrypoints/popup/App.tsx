@@ -88,7 +88,7 @@ export default function App(): React.JSX.Element {
   return <main className={`compact-popup popup-${view}`}>
     {view === "home" ? <header id="app-header">
       <img id="app-logo" src="/images/popup/logo.png" width="30" height="30" alt="" />
-      <div id="app-identity"><h1>OpenCode Browser</h1><p id="app-subtitle">{t("browserAgent")}</p></div>
+      <div id="app-identity"><h1>Codex for Firefox</h1><p id="app-subtitle">{t("browserAgent")}</p></div>
       <button ref={settingsButton} id="open-settings" className="icon-button" type="button" aria-label={t("settings")} onClick={() => setView("settings")}><Icon name="settings" size={16} /></button>
     </header> : <header className="subpage-header"><button className="back-button" type="button" aria-label={t(section ? "backToSettings" : "backToHome")} onClick={back}><Icon name="arrow-left" size={16} /></button><div><h1 ref={heading} tabIndex={-1}>{t(view === "settings" ? "settings" : view === "activity" ? "activityMemory" : "browserProfile")}</h1><p>{profile?.profileLabel ? `${profile.profileLabel} · ` : ""}{t("thisBrowserShort")}</p></div></header>}
     <div className="popup-scroll" ref={scroller}>
@@ -105,7 +105,7 @@ export default function App(): React.JSX.Element {
     <div id="popup-feedback" />
     {(view === "home" || view === "settings" && !section) && <footer id="app-footer">
       {view === "home" ? <a href={browser.runtime.getURL("/welcome.html")} target="_blank" rel="noopener">{t("setupGuide")}</a> : <span>v{browser.runtime.getManifest().version}</span>}
-      {view === "home" ? <span id="app-version">v{browser.runtime.getManifest().version_name ?? browser.runtime.getManifest().version}</span> : <a id="repo-link" href="https://github.com/Quindart-com/opencode-chromium" target="_blank" rel="noopener">{t("sourceGithub")}</a>}
+      {view === "home" ? <span id="app-version">v{browser.runtime.getManifest().version_name ?? browser.runtime.getManifest().version}</span> : <a id="repo-link" href="https://github.com/showhoo/codex-for-firefox" target="_blank" rel="noopener">{t("sourceGithub")}</a>}
     </footer>}
   </main>;
 }

@@ -10,7 +10,7 @@ import { skillDirectories } from "../management/skills.ts";
 import { record } from "../shared/values.ts";
 import { backup,packageRoot } from "./config.ts";
 
-export const SKILL_NAME = "opencode-browser-plugin";
+export const SKILL_NAME = "codex-browser-plugin";
 export const SKILL_CONFIG_MARKER = SKILL_NAME;
 // Legacy project-scoped skill from an earlier release; the .opencode/skills
 // source no longer ships, so install/uninstall clean up any leftover enable.

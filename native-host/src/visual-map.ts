@@ -10,7 +10,7 @@ const visualInputSchema = z.object({ force: z.boolean().optional(), modelId: z.s
 type VisualInput = z.infer<typeof visualInputSchema>;
 const SETTINGS_VERSION = 1;
 const DEFAULT_MODEL_ID = "grounding-dino-tiny";
-const MODEL_CACHE_ENV = "OPENCODE_BROWSER_VISUAL_DIR";
+const MODEL_CACHE_ENV = "CODEX_FIREFOX_VISUAL_DIR";
 
 export const VISUAL_MODELS: VisualModel[] = [
   {

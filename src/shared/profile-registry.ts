@@ -5,7 +5,7 @@ import { readJsonIfPresent } from "./node-files.ts";
 import { PRODUCT } from "./product.ts";
 import { record } from "./values.ts";
 const REGISTRY_VERSION = 1;
-export function profileRegistryDir() { const configured = process.env.AGENT_BROWSER_PROFILE_REGISTRY_DIR ?? process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR; return configured ? path.resolve(configured) : path.join(os.tmpdir(), "agent-browser-profiles"); }
+export function profileRegistryDir() { const configured = process.env.AGENT_BROWSER_PROFILE_REGISTRY_DIR ?? process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR; return configured ? path.resolve(configured) : path.join(os.tmpdir(), "agent-browser-profiles"); }
 function safeFileName(value: unknown) { return String(value ?? "").replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 128) || "unknown"; }
 export function profileRegistrationPath(profileId: string) { return path.join(profileRegistryDir(), `${safeFileName(profileId)}.json`); }
 export function normalizeProfileRegistration(input: unknown) {

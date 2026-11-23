@@ -26,14 +26,14 @@ function object(value: unknown): ObjectValue {
 function ownPlugin(entry: unknown, expected: string): boolean {
   const raw = typeof entry === "string" ? entry : typeof entry === "object" && entry !== null ? Reflect.get(entry, "package") : undefined;
   if (typeof raw !== "string") return false;
-  if (/^(?:opencode-chromium|opencode-browser-plugin)(?:@[^/]+)?$/.test(raw)) return true;
+  if (/^(?:codex-for-firefox|codex-browser-plugin)(?:@[^/]+)?$/.test(raw)) return true;
   let resolved = raw;
   try { if (raw.startsWith("file:")) resolved = fileURLToPath(raw); } catch { return false; }
   if (expected && path.resolve(resolved) === path.resolve(expected)) return true;
   // The managed V2 directory and legacy file launcher represent the same plugin.
   if (expected && path.basename(expected) === "plugin.mjs" && path.resolve(resolved) === path.join(path.dirname(path.resolve(expected)), "v2")) return true;
   try {
-    return record(JSON.parse(fs.readFileSync(path.join(resolved, "package.json"), "utf8")) as unknown).name === "opencode-chromium";
+    return record(JSON.parse(fs.readFileSync(path.join(resolved, "package.json"), "utf8")) as unknown).name === "codex-for-firefox";
   } catch { return false; }
 }
 function jsonConfig(before: string): ObjectValue {

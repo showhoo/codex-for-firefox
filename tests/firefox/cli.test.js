@@ -7,8 +7,8 @@ import { runFirefoxCommand, firefoxHealth } from "../../src/cli/firefox.ts";
 
 test("Firefox setup verifies the registered browser and health distinguishes reachability from identity", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "firefox-cli-"));
-  const previous = { runtime: process.env.OPENCODE_BROWSER_RUNTIME_DIR, registry: process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR, legacy: process.env.AGENT_BROWSER_PROFILE_REGISTRY_DIR };
-  process.env.OPENCODE_BROWSER_RUNTIME_DIR = root; process.env.OPENCODE_BROWSER_PROFILE_REGISTRY_DIR = root; delete process.env.AGENT_BROWSER_PROFILE_REGISTRY_DIR;
+  const previous = { runtime: process.env.CODEX_FIREFOX_RUNTIME_DIR, registry: process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR, legacy: process.env.AGENT_BROWSER_PROFILE_REGISTRY_DIR };
+  process.env.CODEX_FIREFOX_RUNTIME_DIR = root; process.env.CODEX_FIREFOX_PROFILE_REGISTRY_DIR = root; delete process.env.AGENT_BROWSER_PROFILE_REGISTRY_DIR;
   const server = net.createServer(socket => socket.end());
   try {
     await expect(runFirefoxCommand(["configure", "--profile", "missing", "--port", "9223"])).rejects.toThrow("Connect the Firefox extension");
@@ -26,7 +26,7 @@ test("Firefox setup verifies the registered browser and health distinguishes rea
     expect((await firefoxHealth("fixture")).reachable).toBe(false);
   } finally {
     if (server.listening) await new Promise(resolve => server.close(resolve));
-    for (const [name, value] of [["OPENCODE_BROWSER_RUNTIME_DIR", previous.runtime], ["OPENCODE_BROWSER_PROFILE_REGISTRY_DIR", previous.registry], ["AGENT_BROWSER_PROFILE_REGISTRY_DIR", previous.legacy]]) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }
+    for (const [name, value] of [["CODEX_FIREFOX_RUNTIME_DIR", previous.runtime], ["CODEX_FIREFOX_PROFILE_REGISTRY_DIR", previous.registry], ["AGENT_BROWSER_PROFILE_REGISTRY_DIR", previous.legacy]]) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

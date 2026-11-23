@@ -1,10 +1,10 @@
 # Runtime operations
 
-opencode-chromium separates the globally installed CLI, stable controller, desired managed release, active workers, harness adapters, and browser extension. They can legitimately have different versions. Compatibility is negotiated from control-protocol and tool-contract capabilities, not version equality.
+codex-for-firefox separates the globally installed CLI, stable controller, desired managed release, active workers, harness adapters, and browser extension. They can legitimately have different versions. Compatibility is negotiated from control-protocol and tool-contract capabilities, not version equality.
 
-Run `opencode-chromium setup --all` once to install the fixed controller and stable `host.mjs`, `mcp.mjs`, and `plugin.mjs` launchers. Harness and native-messaging configuration always targets those launchers, never a release directory or source checkout. Credentials, memory, artifacts, profiles, and settings remain in stable data directories outside immutable releases.
+Run `codex-for-firefox setup --all` once to install the fixed controller and stable `host.mjs`, `mcp.mjs`, and `plugin.mjs` launchers. Harness and native-messaging configuration always targets those launchers, never a release directory or source checkout. Credentials, memory, artifacts, profiles, and settings remain in stable data directories outside immutable releases.
 
-For a 1.x host, use `npx -y opencode-chromium@latest setup --all` in a terminal so setup runs from the current published package, rather than the old installed CLI. Run it outside a source checkout and use Node.js 24 or newer. After browser work finishes, choose **Reconnect local bridge** in the extension and reconnect MCP in your agent once. The older host cannot install the new controller through its update API; the extension shows this setup path instead of repeatedly offering an update that cannot start. Saved keys and tabs are preserved.
+For a 1.x host, use `npx -y codex-for-firefox@latest setup --all` in a terminal so setup runs from the current published package, rather than the old installed CLI. Run it outside a source checkout and use Node.js 24 or newer. After browser work finishes, choose **Reconnect local bridge** in the extension and reconnect MCP in your agent once. The older host cannot install the new controller through its update API; the extension shows this setup path instead of repeatedly offering an update that cannot start. Saved keys and tabs are preserved.
 
 ## Blue-green activation
 
@@ -47,18 +47,18 @@ Agents should still call `browser_finalize`; automatic reconciliation is a crash
 
 The harness panel distinguishes a responding local bridge from an initialized harness link and a received tool call. Links heartbeat every 15 seconds and become stale after 45 seconds. A successful install or reload command alone never marks a harness connected.
 
-Use the guarded Connect or Reconnect action for the affected harness. It refreshes this plugin's configuration and supported tool catalog without restarting the application or unrelated MCP servers. Existing browser sessions remain pinned. If Codex loaded the skill but the current chat has no tools, use **Plugins → OpenCode Browser Plugin → Manage → disable → enable**, then invoke the skill again in the same chat.
+Use the guarded Connect or Reconnect action for the affected harness. It refreshes this plugin's configuration and supported tool catalog without restarting the application or unrelated MCP servers. Existing browser sessions remain pinned. If Codex loaded the skill but the current chat has no tools, use **Plugins → Codex for Firefox Plugin → Manage → disable → enable**, then invoke the skill again in the same chat.
 
 For profile discovery failures, open a session again without a profile label, confirm the browser is running and unlocked, and discard only stale tab handles. A missing tab does not invalidate the whole session. For native-host failures, run setup and `doctor`, confirm the extension is enabled, then reload the extension or browser. Inspect the sanitized doctor result before reinstalling.
 
 Harness-specific recovery is also available from the CLI:
 
 ```sh
-opencode-chromium harness reconnect codex
-opencode-chromium harness reconnect opencode
-opencode-chromium harness reconnect dsh
-opencode-chromium harness reconnect claude-code
-opencode-chromium harness reconnect claude-desktop
+codex-for-firefox harness reconnect codex
+codex-for-firefox harness reconnect opencode
+codex-for-firefox harness reconnect dsh
+codex-for-firefox harness reconnect claude-code
+codex-for-firefox harness reconnect claude-desktop
 ```
 
 Controls are restricted to trusted extension pages. Websites and browser-agent IPC callers cannot start local controller jobs.

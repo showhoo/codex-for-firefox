@@ -36,7 +36,7 @@ export const SERVER_INSTRUCTIONS = [
   "Pass a user-named profile on the first useful call, batch find/action/settle/verification in browser_run, and reuse sessionId.",
   "To read a page or check what an action did, use browser_observe mode read (or postObserve mode read): page text and controls as short lines with @x,y click points, built without page script, so it works on sites that block automation and on hidden tabs. Repeat reads return only changes. Prefer it to screenshots; act on a line with target { ref } (click, fill, type), which is located fresh at action time.",
   "When authorization is missing or automatic approval review rejects an action, use the harness question tool with Approve and Disapprove. Wait for the human answer, then resume the original authorization path after approval. Do not end the task or bypass a denial with another tool. An actual human refusal requires a new user instruction.",
-  "Transport failures run a bounded CLI doctor and return recovery results. Follow those checks; if unresolved, run opencode-chromium doctor --repair-runtime --json before one targeted repair and verification. Never replay an uncertain mutation unchanged.",
+  "Transport failures run a bounded CLI doctor and return recovery results. Follow those checks; if unresolved, run codex-for-firefox doctor --repair-runtime --json before one targeted repair and verification. Never replay an uncertain mutation unchanged.",
   "Page search uses the auto retrieval strategy by default (lexical first, escalating to the active local embedding model); request lexical for lowest latency, semantic to always embed, and deep for reranked multilingual or code-heavy matching.",
   "For a specific tab's deeper network debugging, request browser_observe mode capabilities with pack network, then execute network.inspect inside browser_run; bodies are opt-in and approval-gated.",
   "Only claim an existing tab after the user's explicit request or permission. browser_session action open with scope user lists ungrouped, unclaimed tabs; grouped or owned tabs cannot be claimed. Prefer new-tab otherwise.",
@@ -286,10 +286,10 @@ export async function startMcpServer(options = parseArgs(process.argv.slice(2)),
 export async function main(argv = process.argv.slice(2)) {
   const options = parseArgs(argv);
   if (options.help) {
-    process.stdout.write("Usage: opencode-chromium-mcp [--transport=stdio|http] [--host=127.0.0.1] [--port=3210] [--auth-token-env=AGENT_BROWSER_AUTH_TOKEN] [--allowed-origin=PATTERN] [--blocked-origin=PATTERN]\n");
+    process.stdout.write("Usage: codex-for-firefox-mcp [--transport=stdio|http] [--host=127.0.0.1] [--port=3210] [--auth-token-env=AGENT_BROWSER_AUTH_TOKEN] [--allowed-origin=PATTERN] [--blocked-origin=PATTERN]\n");
     return;
   }
-  if (process.env.OPENCODE_BROWSER_COORDINATED === "1") {
+  if (process.env.CODEX_FIREFOX_COORDINATED === "1") {
     void import("../../management/marketplace.ts").then(async ({ refreshBrowserMarketplace }) => {
       const { packageInfo } = await import("../../cli/version.ts");
       const { runtimeDir } = await import("../../cli/native-host.ts");

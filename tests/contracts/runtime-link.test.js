@@ -18,7 +18,7 @@ test("runtime manifests use schema v2 desired state and keep contract metadata",
   const dir = tempDir("runtime-manifest-v2-");
   try {
     const root = path.join(dir, "package"); fs.mkdirSync(root, { recursive: true });
-    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "opencode-chromium",version: "2.0.0",toolContractVersion: 2 }));
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "codex-for-firefox",version: "2.0.0",toolContractVersion: 2 }));
     const written = writeRuntimeManifest(root, dir);
     const read = readRuntimeManifest(dir);
     assert.equal(written.schemaVersion, 2);
@@ -32,7 +32,7 @@ test("the DSH profile patch rewrites one argument and preserves every comment", 
   try {
     const file = path.join(dir, "cordis.patch.yml");
     const original = [
-      "# Verified handshake: {\"serverInfo\":{\"name\":\"opencode-browser-plugin\"}}",
+      "# Verified handshake: {\"serverInfo\":{\"name\":\"codex-browser-plugin\"}}",
       "    - id: mcp-browser",
       "      name: '@deepseek-ai/dsh-mcp-client'",
       "      config:",
@@ -106,11 +106,11 @@ test("registration requires a real manifest, not just a file on disk", () => {
   const dir = tempDir("runtime-link-registration-");
   try {
     assert.equal(readRegistration("brave", dir).registered, false, "no manifest means no registration");
-    fs.writeFileSync(path.join(dir, "com.opencode.browser.plugin.brave.json"), JSON.stringify({ name: "someone.else", path: "x" }), "utf8");
+    fs.writeFileSync(path.join(dir, "com.codex.browser.plugin.brave.json"), JSON.stringify({ name: "someone.else", path: "x" }), "utf8");
     assert.equal(readRegistration("brave", dir).registered, false, "a foreign manifest is not our registration");
-    fs.writeFileSync(path.join(dir, "com.opencode.browser.plugin.brave.json"), JSON.stringify({
+    fs.writeFileSync(path.join(dir, "com.codex.browser.plugin.brave.json"), JSON.stringify({
       name: HOST_NAME,
-      path: "C:/launcher/opencode-browser-host.cmd",
+      path: "C:/launcher/codex-firefox-host.cmd",
       allowed_origins: ["chrome-extension://aaa/", "chrome-extension://bbb/"],
     }), "utf8");
     const registration = readRegistration("brave", dir);
@@ -124,8 +124,8 @@ test("Windows Firefox and LibreWolf read the same native host manifest", () => {
   if (process.platform !== "win32") return;
   const dir = tempDir("runtime-link-firefox-registration-");
   try {
-    const manifestPath = path.join(dir, "com.opencode.browser.plugin.firefox.json");
-    fs.writeFileSync(manifestPath, JSON.stringify({ name: HOST_NAME, path: "launcher.cmd", allowed_extensions: ["opencode-browser-plugin@quindart.com"] }));
+    const manifestPath = path.join(dir, "com.codex.browser.plugin.firefox.json");
+    fs.writeFileSync(manifestPath, JSON.stringify({ name: HOST_NAME, path: "launcher.cmd", allowed_extensions: ["codex-browser-plugin@showhoo.com"] }));
     const firefox = readRegistration("firefox", dir);
     const librewolf = readRegistration("librewolf", dir);
     assert.equal(librewolf.manifestPath, manifestPath);
@@ -139,7 +139,7 @@ test("Windows Firefox and LibreWolf read the same native host manifest", () => {
 test("extension id sources are merged, not narrowed", () => {
   const dir = tempDir("runtime-link-ids-");
   try {
-    fs.writeFileSync(path.join(dir, "com.opencode.browser.plugin.edge.json"), JSON.stringify({
+    fs.writeFileSync(path.join(dir, "com.codex.browser.plugin.edge.json"), JSON.stringify({
       name: HOST_NAME,
       path: "x",
       allowed_origins: ["chrome-extension://from-manifest/"],
@@ -160,9 +160,9 @@ test("link targets installed browsers plus already-registered ones", () => {
   try {
     const targets = linkTargets(dir);
     for (const browser of installedBrowsers()) assert.equal(targets.includes(browser), true, `${browser} is installed but not targeted`);
-    fs.writeFileSync(path.join(dir, "com.opencode.browser.plugin.brave.json"), JSON.stringify({
+    fs.writeFileSync(path.join(dir, "com.codex.browser.plugin.brave.json"), JSON.stringify({
       name: HOST_NAME,
-      path: "C:/launcher/opencode-browser-host.cmd",
+      path: "C:/launcher/codex-firefox-host.cmd",
       allowed_origins: ["chrome-extension://aaa/"],
     }), "utf8");
     const updatedTargets = linkTargets(dir);

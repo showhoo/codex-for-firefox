@@ -44,24 +44,24 @@ function parseDays(value: string | undefined, fallback: number) {
 }
 
 const USAGE: Record<string, string> = {
-  enable: "opencode-chromium memory enable [--json]",
-  disable: "opencode-chromium memory disable [--json]",
-  pause: "opencode-chromium memory pause [--json]",
-  resume: "opencode-chromium memory resume [--json]",
-  status: "opencode-chromium memory status [--json]",
-  list: "opencode-chromium memory list [limit] [--json]",
-  show: "opencode-chromium memory show <fingerprint|id> [--json]",
-  search: "opencode-chromium memory search \"<query>\" [--k 8] [--kind all|action|chain] [--hostname domain] [--json]",
-  chains: "opencode-chromium memory chains [list|show <id|fingerprint>] [--json]",
-  prune: "opencode-chromium memory prune [--days N] [--json]",
-  reindex: "opencode-chromium memory reindex [--json]",
-  config: "opencode-chromium memory config <get|set> <key> [value] [--json]",
-  stats: "opencode-chromium memory stats [--json]",
-  delete: "opencode-chromium memory delete --yes [--json]",
+  enable: "codex-for-firefox memory enable [--json]",
+  disable: "codex-for-firefox memory disable [--json]",
+  pause: "codex-for-firefox memory pause [--json]",
+  resume: "codex-for-firefox memory resume [--json]",
+  status: "codex-for-firefox memory status [--json]",
+  list: "codex-for-firefox memory list [limit] [--json]",
+  show: "codex-for-firefox memory show <fingerprint|id> [--json]",
+  search: "codex-for-firefox memory search \"<query>\" [--k 8] [--kind all|action|chain] [--hostname domain] [--json]",
+  chains: "codex-for-firefox memory chains [list|show <id|fingerprint>] [--json]",
+  prune: "codex-for-firefox memory prune [--days N] [--json]",
+  reindex: "codex-for-firefox memory reindex [--json]",
+  config: "codex-for-firefox memory config <get|set> <key> [value] [--json]",
+  stats: "codex-for-firefox memory stats [--json]",
+  delete: "codex-for-firefox memory delete --yes [--json]",
 };
 
 function commandUsage(command: string) {
-  return USAGE[command] ?? "opencode-chromium memory <command> [options]";
+  return USAGE[command] ?? "codex-for-firefox memory <command> [options]";
 }
 
 export async function runMemoryCommand(argv: string[]) {

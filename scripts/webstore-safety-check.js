@@ -11,7 +11,7 @@ const extensionDir = path.join(root, "extension");
 const outDir = path.join(root, "dist-extension");
 const errors = [];
 
-const EXPECTED_EXTENSION_ID = "hdljmmpfnhojebplbbgdgejoobmjcbml";
+const EXPECTED_EXTENSION_ID = "CHROME_STORE_ID_UNPUBLISHED";
 const EXPECTED_PERMISSIONS = [
   "alarms",
   "debugger",
@@ -61,7 +61,7 @@ for (const entry of entryNames) {
 
 const manifest = JSON.parse(fs.readFileSync(path.join(extensionDir, "manifest.json"), "utf8"));
 if (manifest.manifest_version !== 3) errors.push("Extension must be Manifest V3");
-if (extensionDisplayName(manifest, extensionDir) !== "opencode-chromium") errors.push(`Extension display name must be opencode-chromium: ${manifest.name}`);
+if (extensionDisplayName(manifest, extensionDir) !== "Codex for Firefox") errors.push(`Extension display name must be codex-for-firefox: ${manifest.name}`);
 if (manifest.version !== packageJson.version) errors.push(`Extension manifest version ${manifest.version} must match package version ${packageJson.version}`);
 const permissions = [...(manifest.permissions ?? [])].sort();
 const expected = [...EXPECTED_PERMISSIONS].sort();
@@ -95,7 +95,7 @@ for (const file of files) {
   }
 }
 
-const zipName = `opencode-chromium-${packageJson.version}-chrome.zip`;
+const zipName = `codex-for-firefox-${packageJson.version}-chrome.zip`;
 const zipPath = path.join(outDir, zipName);
 if (!fs.existsSync(zipPath)) errors.push(`Extension zip not found: ${zipName} (run bun run zip:extension)`);
 

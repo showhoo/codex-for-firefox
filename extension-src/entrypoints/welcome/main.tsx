@@ -4,8 +4,8 @@ import { browser } from "wxt/browser";
 import { setDocumentLanguage,t } from "../../i18n";
 import "./welcome.css";
 
-const setupCommand = "npx -y opencode-chromium@latest setup --all";
-const repository = "https://github.com/Quindart-com/opencode-chromium";
+const setupCommand = "npx -y codex-for-firefox@latest setup --all";
+const repository = "https://github.com/showhoo/codex-for-firefox";
 
 function Welcome() {
   const updated = new URLSearchParams(location.search).get("view") === "updated";
@@ -35,7 +35,7 @@ function Welcome() {
     catch { setFeedback(t("welcomeOpenFailure")); }
   }
   return <main>
-    <header><img src="/images/icon128.png" width="40" height="40" alt="" /><a href={repository} target="_blank" rel="noreferrer">OpenCode Browser</a><span className="version">v{version}</span></header>
+    <header><img src="/images/icon128.png" width="40" height="40" alt="" /><a href={repository} target="_blank" rel="noreferrer">Codex for Firefox</a><span className="version">v{version}</span></header>
     <section className="intro">
       <h1>{updated ? t("welcomeUpdated") : t("welcomeIntro")}</h1>
       <p>{updated ? t("welcomeChanges") : t("welcomeDescription")}</p>
@@ -49,7 +49,7 @@ function Welcome() {
         <li><strong>{t("clearerSetup")}</strong> {t("setupDetails")}</li>
         <li><strong>{t("saferSessions")}</strong> {t("saferDetails")}</li>
       </ul>
-      <a className="text-link" href={`https://quindart-com.github.io/opencode-chromium/updates/#v${version}`} target="_blank" rel="noreferrer">{t("readNotes")}</a>
+      <a className="text-link" href={`https://github.com/showhoo/codex-for-firefox/releases#v${version}`} target="_blank" rel="noreferrer">{t("readNotes")}</a>
     </section> : <section aria-labelledby="setup-title">
       <h2 id="setup-title">{t("connectAgent")}</h2>
       <p>{t("runTerminal")}</p>
@@ -75,5 +75,5 @@ function Welcome() {
 }
 
 setDocumentLanguage();
-document.title = `${t("connectAgent")} · OpenCode Browser`;
+document.title = `${t("connectAgent")} · Codex for Firefox`;
 createRoot(document.getElementById("root")!).render(<Welcome />);

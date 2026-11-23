@@ -1,240 +1,77 @@
-<p align="center"><img src="assets/logo.svg" width="112" alt="OpenCode Browser Plugin"></p>
-<h1 align="center">OpenCode Browser Plugin</h1>
-<p align="center">Your browser, connected to your coding agent.<br>Four compact tools. Local action memory. Optional decision assistance.</p>
-<p align="center">
-<a href="https://www.npmjs.com/package/opencode-chromium"><img alt="npm version" src="https://img.shields.io/npm/v/opencode-chromium?color=2563eb"></a>
-<a href="https://www.npmjs.com/package/opencode-chromium"><img alt="npm downloads" src="https://img.shields.io/npm/dw/opencode-chromium?color=2563eb"></a>
-<a href="https://github.com/Quindart-com/opencode-chromium/discussions"><img alt="Community" src="https://img.shields.io/badge/community-discussions-2563eb?logo=github"></a>
-</p>
-<p align="center">
-<a href="https://chromewebstore.google.com/detail/opencode-chromium/hdljmmpfnhojebplbbgdgejoobmjcbml"><img alt="Install for Chromium" src="https://img.shields.io/badge/Chrome_Web_Store-Install-2563eb?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
-<a href="https://addons.mozilla.org/firefox/addon/opencode-browser-plugin/"><img alt="Firefox Add-ons" src="https://img.shields.io/badge/Firefox_Add--ons-Install-2563eb?style=for-the-badge&logo=firefoxbrowser&logoColor=white"></a>
-</p>
+<p align="center"><img src="assets/logo.svg" width="112" alt="Codex for Firefox"></p>
+<h1 align="center">Codex for Firefox</h1>
 
-## Get started
+Connect AI coding agents — Codex, OpenCode, Claude Code, or any MCP client — to **your real Firefox**: your logins, your tabs. Agents can search pages, navigate, fill forms, use the keyboard and take screenshots, with optional local action memory for repeat tasks.
 
-Install the matching browser extension, then connect all detected supported harnesses and native hosts:
+> **This is an independent community fork** of [opencode-chromium](https://github.com/Quindart-com/opencode-chromium) v2.0.5 (MIT), rebranded and focused on Firefox.
+> It is **not affiliated with, endorsed by, or produced by OpenAI, Mozilla, or the OpenCode project**. "Codex" and "Firefox" are used solely to indicate which products this tool works with.
 
-```sh
-npx -y opencode-chromium@latest setup --all
-```
+## How it works
 
-Setup shows what changed and keeps transactional backups. Preview with `--dry-run --json`. Quit and reopen desktop harnesses, or reconnect MCP in terminal clients. **Firefox and LibreWolf also require launching with remote debugging enabled**; see the [Firefox launch instructions](#firefox-agent-setup).
+Three local components, no cloud required:
 
-<details><summary><strong>Codex CLI and Codex Desktop</strong></summary>
+1. **Firefox extension** (this repository) — profiles, session lifecycle, upload confirmations.
+2. **Native messaging host** — a local process the extension talks to.
+3. **MCP server / plugins** — exposes four compact tools to your agent: `browser_run`, `browser_observe`, `browser_session`, `browser_finalize`.
 
-```sh
-npx -y opencode-chromium@latest setup --targets codex
-```
+On Firefox (and LibreWolf), page automation runs through the browser's WebDriver BiDi Remote Agent, bound to loopback. Tabs an agent opens stay in a dedicated tab group so you can review what happened. Chromium browsers are also supported when the extension is loaded with explicit IDs, but this fork ships Firefox builds only.
 
-Both use the shared Codex MCP configuration. A native Codex plugin bundles the MCP server and browser skill; see the [Codex guide](docs/codex.md#native-plugin) for marketplace installation.
-The marketplace can track GitHub directly; no local clone is required. See [updates and startup recovery](docs/codex.md#marketplace-updates-and-recovery) if Codex shows an older version or loads the skill without browser tools.
-</details>
-<details><summary><strong>Claude Code</strong></summary>
+## Requirements
+
+- Firefox **140+** (or LibreWolf exposing the Remote Agent)
+- Node.js 24+ or Bun 1.1+ for the native host and CLI
+
+## Install
+
+Signed add-on and npm distribution are in preparation. Until then, run from a checkout:
 
 ```sh
-npx -y opencode-chromium@latest setup --targets claude-code
+git clone https://github.com/showhoo/codex-for-firefox
+cd codex-for-firefox
+bun install --frozen-lockfile --ignore-scripts
+bun run zip:extension:firefox      # builds the Firefox extension + zip
+bun run install:native-host        # registers com.codex.browser.plugin
+bun src/cli/index.ts setup --all   # wires up detected agent harnesses
 ```
-</details>
-<details><summary><strong>Claude Desktop</strong></summary>
+
+Load the built extension in Firefox (about:debugging → Load Temporary Add-on, or a Developer Edition install), then restart your coding agent and pick the browser profile shown in the extension panel.
+
+Once published, the short form will work:
 
 ```sh
-npx -y opencode-chromium@latest setup --targets claude-desktop
+npx -y codex-for-firefox@latest setup --all
 ```
 
-Supported setup targets: Windows and macOS.
-</details>
-<details><summary><strong>OpenCode</strong></summary>
+## Firefox agent setup
+
+Firefox must expose its Remote Agent on loopback. Use a dedicated automation profile:
 
 ```sh
-npx -y opencode-chromium@latest setup --targets opencode
+bun src/cli/index.ts firefox configure --profile PROFILE_ID --port 9223
+"C:\Program Files\Mozilla Firefox\firefox.exe" --remote-debugging-port 9223 -P AUTOMATION_PROFILE
+bun src/cli/index.ts firefox status --profile PROFILE_ID
 ```
 
-Uses the native adapter by default and the detected version's configuration format. [OpenCode guide](docs/opencode.md).
-</details>
-<details><summary><strong>DeepSeek Harness</strong></summary>
+Keep the debugging port bound to loopback; other local programs can reach an enabled Remote Agent, so a dedicated profile is recommended. Fully exit the browser and relaunch without the flag to turn it off. Details: [docs/firefox.md](docs/firefox.md), [docs/codex.md](docs/codex.md).
 
-```sh
-npx -y opencode-chromium@latest setup --targets dsh
-```
+## Security and privacy
 
-Registers MCP in the Cordis profile patch. [Harness guide](docs/universal-clients.md).
-</details>
-<details><summary><strong>Generic MCP client</strong></summary>
+Local-first by design: no telemetry, no accounts, no phoning home. Cloud decision assistance (TypeSafe/OpenRouter, your own API key) is off by default; screenshot sharing needs a separate opt-in. Page content an agent reads goes to that agent's model provider — that is what a browser-automation bridge does. Full policy: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-Add this stdio server to your client's MCP configuration:
-
-```json
-{
-  "mcpServers": {
-    "browser": {
-      "command": "npx",
-      "args": ["-y", "opencode-chromium@latest", "mcp"]
-    }
-  }
-}
-```
-
-[Full MCP guide](docs/mcp.md).
-</details>
-<details><summary><strong>JavaScript SDK</strong></summary>
-
-```sh
-npm install opencode-chromium
-```
-
-```js
-import { createBrowserAgent } from "opencode-chromium/sdk";
-```
-
-[SDK examples and lifecycle](docs/direct-sdk.md).
-</details>
-
-## Choose your browser
-
-<p>
-<a href="https://www.google.com/chrome/"><img alt="Download Chrome" src="https://img.shields.io/badge/Chrome-4285F4?logo=googlechrome&logoColor=white"></a>
-<a href="https://www.microsoft.com/edge/download"><img alt="Download Edge" src="https://img.shields.io/badge/Edge-0078D7?logo=microsoftedge&logoColor=white"></a>
-<a href="https://brave.com/download/"><img alt="Download Brave" src="https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white"></a>
-<a href="https://www.chromium.org/getting-involved/download-chromium/"><img alt="Download Chromium" src="https://img.shields.io/badge/Chromium-3057A4?logo=googlechrome&logoColor=white"></a>
-<a href="https://www.firefox.com/download/"><img alt="Download Firefox" src="https://img.shields.io/badge/Firefox-FF7139?logo=firefoxbrowser&logoColor=white"></a>
-<a href="https://librewolf.net/installation/"><img alt="Download LibreWolf" src="https://img.shields.io/badge/LibreWolf-00ACFF?logo=librewolf&logoColor=white"></a>
-</p>
-
-| Browser family | Connection | Setup |
-| --- | --- | --- |
-| Chrome, Edge, Brave, Chromium | Chromium extension and CDP | Store extension + native host |
-| Firefox, LibreWolf | Firefox extension and WebDriver BiDi | Signed add-on + native host + Remote Agent enabled at launch |
-
-Desktop discovery covers Windows, macOS, and Linux. Firefox requires version 140 or later; LibreWolf must expose the matching Remote Agent. Compatible derivatives need individual validation; this does not claim support for every fork. See [Firefox capabilities](docs/firefox.md) and [compatibility](docs/compatibility.md) for transport differences and verification limits.
-
-Named profiles choose the browser. Agents keep the same four tools: `browser_run`, `browser_observe`, `browser_session`, and `browser_finalize`. Sessions own their tabs, targets are checked against the live page, and uploads require confirmation by default. [Runtime operations](docs/runtime-updates.md#profiles-and-sessions) · [Security](docs/security.md).
-
-Finalization leaves every tab open in a blue group for human review. Existing pages can be claimed with the user's permission, provided they are ungrouped and unclaimed; tabs in another agent's group are excluded.
-
-<details><summary><strong>Visual checks, frames and debugging</strong></summary>
-
-Optional capability packs provide snapshot/pixel diffs, bounded frame inspection, experimental WebMCP discovery, detailed network and console inspection, and Chromium performance traces. Agents request these descriptions when needed, so the default tool list stays compact. Sessions can name their tab groups for the task. [Examples and limits](docs/mcp.md#optional-capabilities).
-
-</details>
-
-## Measured target selection
-
-![Target accuracy and selection latency on 12 synthetic queries](assets/benchmarks/accuracy.svg)
-
-The current recording measures local target selection on one synthetic page. These are component measurements, not complete browser-agent task success or a ranking against Browser Use. Cloud comparisons require an explicit opt-in; exact matches skip paid calls and missing cost reports remain unknown. The report records the measured package version and source fingerprints. [Results and methodology](assets/benchmarks/accuracy.json).
-
-<details><summary><strong>Reproduce the benchmark</strong></summary>
-
-```sh
-bun run benchmark:accuracy
-```
-
-The default runs locally without paid requests. Add `--cloud` to compare Jev text, Luna text and Luna image using your configured OpenRouter key in isolated temporary settings. That experiment makes at most 18 requests and can incur charges. It does not change your saved provider choice. Candidate-pool misses, abstentions and timeouts remain in the score.
-
-</details>
-
-<a id="firefox-agent-setup"></a>
-<details><summary><strong>Firefox and LibreWolf: enable remote debugging for agent control</strong></summary>
-
-**Firefox-based browsers require the Remote Agent to be enabled at launch.** The add-on alone cannot provide the browser-level control used by this plugin: Firefox does not expose Chromium's debugger extension API. The plugin therefore uses WebDriver BiDi for trusted clicks, keyboard input, and native dialogs. Installing the add-on or opening Developer Tools does not enable this connection.
-
-1. Install the Firefox add-on, run the setup command above, and connect the extension. Copy the Firefox/LibreWolf **profile ID** from the extension's **Profiles** section.
-2. Replace `PROFILE_ID` below with that ID and configure the local connection:
-
-   ```sh
-   npx -y opencode-chromium@latest firefox configure --profile PROFILE_ID --port 9223
-   ```
-
-3. Finish active agent sessions and fully exit the selected browser. Relaunch it with `--remote-debugging-port 9223`, using the same browser profile that registered the extension. Adding the flag while the browser is already running does not enable the Remote Agent.
-
-   **Windows — PowerShell** (adjust the executable path if installed elsewhere):
-
-   ```powershell
-   & "C:\Program Files\Mozilla Firefox\firefox.exe" --remote-debugging-port 9223
-   # Or LibreWolf:
-   & "C:\Program Files\LibreWolf\librewolf.exe" --remote-debugging-port 9223
-   ```
-
-   **macOS — Terminal:**
-
-   ```sh
-   /Applications/Firefox.app/Contents/MacOS/firefox --remote-debugging-port 9223
-   # Or LibreWolf:
-   /Applications/LibreWolf.app/Contents/MacOS/librewolf --remote-debugging-port 9223
-   ```
-
-   **Linux — Terminal:**
-
-   ```sh
-   firefox --remote-debugging-port 9223
-   # Or LibreWolf:
-   librewolf --remote-debugging-port 9223
-   ```
-
-4. Check that the configured port is reachable, then select the matching named profile in your agent:
-
-   ```sh
-   npx -y opencode-chromium@latest firefox status --profile PROFILE_ID
-   ```
-
-The status command checks port reachability; the extension verifies the browser/tab identity when automation attaches. Repeat the launch flag whenever you start the browser for agent use. For multiple profiles, use a separate port per running browser instance and configure each extension profile accordingly.
-
-Keep remote debugging bound to loopback; do not expose its port to your network. Other local programs can access the Remote Agent, so a dedicated automation profile is recommended. To stop remote debugging, fully exit the browser and relaunch without the flag. See [Firefox setup and troubleshooting](docs/firefox.md) and [Mozilla's Remote Agent security documentation](https://firefox-source-docs.mozilla.org/remote/Security.html).
-
-</details>
-
-## A calmer operating panel
-
-**Overview** shows the local connection, selected decision model, and memory status, with setup guidance when disconnected. **Profiles** lets you name and copy the profile for your agent. **Settings** holds decision assistance, uploads, memory retention, and advanced controls. Detailed usage, timings, and storage controls expand when you need them, with consistent widths and automatic light and dark themes.
-
-Cloud assistance is off by default. Choose Jev through OpenRouter or TypeSafe, or OpenAI Luna through OpenAI Platform or OpenRouter. Separately opt in to bounded screenshots for visual decisions. Experimental image fallback runs only after an unsure text answer, with persistent request caps. Exact matches stay local; timeouts and abstentions retain local results. [Decision assistance, costs and limits](docs/DECISION-PROVIDERS.md) · [Local action memory](docs/action-memory.md).
-
-## Updates
-
-Extension updates open [what’s new](https://quindart-com.github.io/opencode-chromium/updates/) once per version in a background tab. Turn this off in the extension’s setup guide.
-
-Published CLI installations set up with `setup --all` use fixed launchers and a stable local controller. Validated releases become desired immediately for new connections; initialized connections and browser profiles stay pinned until they are idle, then drain independently. A forgotten `browser_finalize` cannot block desired-state activation forever: after a grace period, the controller releases ownership only when the owner lease is closed or its process is dead, no approval is live, no replacement lease owns the session, and the extension confirms no command or dialog is pending. Tabs stay open. **Settings → Updates** reports the extension, global CLI, controller, desired runtime, active workers, and harness adapters separately. Development checkouts and explicit pins stay manual. See [runtime operations](docs/runtime-updates.md) for compatibility and recovery details.
-
-## npm downloads
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/npm-downloads-dark.svg">
-  <img src="assets/npm-downloads.svg" alt="Weekly npm downloads for opencode-chromium" width="100%">
-</picture>
-
-The scheduled chart workflow refreshes these assets. npm download counts are package downloads, not unique users or extension installs.
-
-<details><summary><strong>Manage, update, and troubleshoot</strong></summary>
-
-```sh
-npx -y opencode-chromium@latest setup --all --dry-run --json
-npx -y opencode-chromium@latest setup --targets codex,opencode
-npx -y opencode-chromium@latest manage
-npx -y opencode-chromium@latest doctor --json
-npx -y opencode-chromium@latest status --json
-npx -y opencode-chromium@latest uninstall --targets codex
-```
-
-Use `--config harness-id=/absolute/path` for a custom configuration. Existing package names, profiles, and runtime data remain supported. [Connection recovery](docs/runtime-updates.md#connection-recovery).
-
-The extension distinguishes a responding local bridge from harness connections. Its panel shows installed harnesses, observed browser links, versions and heartbeat health, with scoped reconnect buttons and local diagnostics. If the skill is visible but Codex tools are missing, reload this plugin in Manage (disable, then enable) and invoke the skill again in the same chat. Keep Codex and other agents running. See [runtime operations](docs/runtime-updates.md).
-</details>
-
-<details><summary><strong>Develop and release</strong></summary>
+## Development
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
-bun run build
-bun run build:extension
-bun run build:extension:firefox
-bun run check
-bun run check:firefox
+bun run build:extension:firefox    # WXT build (-b firefox --mv3)
+bun run check:firefox              # manifest/zip safety gate
+node scripts/generate-icons.mjs --design A --out extension-src/public/images   # regenerate icons
+bun test                           # full suite
 ```
 
-Both extensions share WXT/React source. Separate output directories prevent one build replacing the other. Forward version bumps on `master` trigger npm and store release workflows. Mozilla submissions can remain pending review before publication. [Architecture](docs/architecture.md) · [Firefox publishing](docs/firefox.md).
+Both browser targets share the WXT/React source in `extension-src/`. Architecture notes: [docs/](docs/).
 
-For a stale unpacked extension, run `bun src/cli/index.ts dev-extension --source /absolute/checkout --output /absolute/loaded/extension`, then reload it in the browser. This refreshes the existing extension path and labels the build with its source fingerprint while retaining production runtime selection. See [local development extension](docs/runtime-updates.md#local-development-extension).
-</details>
+Bugs and questions: [Issues](https://github.com/showhoo/codex-for-firefox/issues).
 
-Questions and ideas: [Discussions](https://github.com/Quindart-com/opencode-chromium/discussions). Bugs: [Issues](https://github.com/Quindart-com/opencode-chromium/issues). [MIT license](LICENSE).
+## License and attribution
+
+MIT — see [LICENSE](LICENSE). This fork retains and respects the upstream copyright of Quindart's `opencode-chromium`. The app icon is original artwork generated by `scripts/generate-icons.mjs`. Harness icons in `extension-src/public/images/harness/` identify compatible third-party products and remain the trademarks of their owners (see their [NOTICE](extension-src/public/images/harness/NOTICE.md)).

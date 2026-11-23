@@ -112,7 +112,7 @@ export async function manageSetup(argv: string[], remove = false, environment: S
   const apply = () => applyTransaction(changes, dryRun, hosts ? () => { if (process.platform !== "win32") fs.chmodSync(hosts.hostPath, 0o755); (environment.registerHosts ?? applyRegistryChanges)(hosts.registry); } : undefined);
   const result = dryRun ? apply() : await withRuntimeLock(dir, apply);
   const restarts = dryRun ? [] : await (environment.restart ?? offerRestart)(selected, argv.includes("--restart"), !argv.includes("--json"));
-  const marketplace = !dryRun && !remove && nativePlugins.includes("codex") && pkg.name === "opencode-chromium" && packagedRuntime(root) ?
+  const marketplace = !dryRun && !remove && nativePlugins.includes("codex") && pkg.name === "codex-for-firefox" && packagedRuntime(root) ?
     await refreshBrowserMarketplace({ version: String(pkg.version), dir, ...(environment.home ? { home: path.join(environment.home, ".codex") } : {}) }) : null;
   return { ok: true, applied: !dryRun, dryRun, action: remove ? "uninstall" : "install", ...result, targets: selected,
     restarts, nativePlugins, marketplace,

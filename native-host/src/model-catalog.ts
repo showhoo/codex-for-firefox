@@ -21,7 +21,7 @@ export function validateLocalModelCatalog(value: unknown) {
 export type VisualModel = z.infer<typeof visual>;
 let cached: { identity: string; result: z.infer<typeof schema>; status: string } | undefined;
 export function localModelCatalog() {
-  const file = process.env.OPENCODE_BROWSER_MODEL_CATALOG;
+  const file = process.env.CODEX_FIREFOX_MODEL_CATALOG;
   if (!file) return { semantic: [], visual: [], status: "builtin" };
   try {
     const stat = fs.statSync(file); if (!stat.isFile() || stat.size > 262144) throw new Error("Invalid catalog size");

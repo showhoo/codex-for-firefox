@@ -9,7 +9,7 @@ import { VISUAL_MODELS,setVisualSettings,visualStatus } from "../../native-host/
 
 test("local catalogs add selectable embedding, deep retrieval and visual models without replacing built-in adapters or downloading anything", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "local-model-catalog-"));
-  const keys = ["OPENCODE_BROWSER_MODEL_CATALOG", "OPENCODE_BROWSER_SEMANTIC_DIR", "OPENCODE_BROWSER_VISUAL_DIR"];
+  const keys = ["CODEX_FIREFOX_MODEL_CATALOG", "CODEX_FIREFOX_SEMANTIC_DIR", "CODEX_FIREFOX_VISUAL_DIR"];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   try {
     const { default: _default, ...adaptive } = structuredClone(SEMANTIC_MODELS[0]!);
@@ -17,9 +17,9 @@ test("local catalogs add selectable embedding, deep retrieval and visual models 
     const visual = structuredClone(VISUAL_MODELS[0]!);
     const catalog = { semantic: [{ ...adaptive, id: "custom-embedding", label: "Custom embedding" }, { ...deep, id: "custom-deep", label: "Custom deep" }], visual: [{ ...visual, id: "custom-visual", label: "Custom visual" }] };
     const file = path.join(root, "catalog.json"); fs.writeFileSync(file, JSON.stringify(catalog));
-    process.env.OPENCODE_BROWSER_MODEL_CATALOG = file;
-    process.env.OPENCODE_BROWSER_SEMANTIC_DIR = path.join(root, "semantic");
-    process.env.OPENCODE_BROWSER_VISUAL_DIR = path.join(root, "visual");
+    process.env.CODEX_FIREFOX_MODEL_CATALOG = file;
+    process.env.CODEX_FIREFOX_SEMANTIC_DIR = path.join(root, "semantic");
+    process.env.CODEX_FIREFOX_VISUAL_DIR = path.join(root, "visual");
     const status = setSemanticSettings({ enabled: false, modelId: "custom-embedding", deepModelId: "custom-deep" });
     expect(status.settings).toMatchObject({ modelId: "custom-embedding", deepModelId: "custom-deep" });
     expect(semanticModelFor(status.settings.deepModelId).id).toBe("custom-deep");

@@ -16,7 +16,7 @@ function refreshInstalledSkills(root: string) {
 
 export async function publishedVersion(metadata: () => Promise<unknown> = npmMetadata) {
   const data = record(await metadata());
-  if (data.name !== "opencode-chromium" || !releaseVersion(data.version)) throw new Error("invalid_release");
+  if (data.name !== "codex-for-firefox" || !releaseVersion(data.version)) throw new Error("invalid_release");
   return data.version;
 }
 export async function installPublishedUpdate(dir: string, {

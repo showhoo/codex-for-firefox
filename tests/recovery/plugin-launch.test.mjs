@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { installedLaunch, probeMcp } from "../../skills/opencode-browser-plugin/scripts/diagnose-mcp.mjs";
+import { installedLaunch, probeMcp } from "../../skills/codex-browser-plugin/scripts/diagnose-mcp.mjs";
 
 const pluginRoot = path.resolve(import.meta.dirname, "../..");
-const config = JSON.parse(fs.readFileSync(path.join(pluginRoot, ".mcp.json"), "utf8")).mcpServers["opencode-browser-plugin"];
+const config = JSON.parse(fs.readFileSync(path.join(pluginRoot, ".mcp.json"), "utf8")).mcpServers["codex-browser-plugin"];
 const fixtureServer = `let b='';process.stdin.on('data',d=>{b+=d;for(;;){let i=b.indexOf('\\n');if(i<0)break;let m=JSON.parse(b.slice(0,i));b=b.slice(i+1);if(m.id===1)process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:1,result:{protocolVersion:'2025-03-26'}})+'\\n');if(m.id===2)process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:2,result:{tools:['browser_run','browser_observe','browser_session','browser_finalize'].map(name=>({name}))}})+'\\n')}});process.stdin.on('end',()=>process.exit(0));`;
 
 function temporary() {
@@ -26,7 +26,7 @@ test("the packaged plugin starts its local MCP without npm, network installation
     fs.writeFileSync(path.join(dir, "mcp.mjs"), fixtureServer);
     assert.equal(config.command, "node");
     const result = await probeMcp({ command: process.execPath, args: config.args, timeoutMs: 5000,
-      env: { ...process.env, PATH: "", OPENCODE_BROWSER_RUNTIME_DIR: dir } });
+      env: { ...process.env, PATH: "", CODEX_FIREFOX_RUNTIME_DIR: dir } });
     assert.equal(result.code, "MCP_READY");
     assert.equal(result.ok, true);
     assert.equal(fs.readFileSync(path.join(dir, "runtime.json"), "utf8"), activation);
@@ -38,7 +38,7 @@ test("a missing local runtime returns setup and scoped reload guidance promptly 
   const dir = temporary();
   try {
     const result = await probeMcp({ command: process.execPath, args: config.args, timeoutMs: 5000,
-      env: { ...process.env, PATH: "", OPENCODE_BROWSER_RUNTIME_DIR: dir } });
+      env: { ...process.env, PATH: "", CODEX_FIREFOX_RUNTIME_DIR: dir } });
     assert.equal(result.ok, false);
     assert.equal(result.code, "MCP_RUNTIME_SETUP_REQUIRED");
     assert.match(result.stderr, /setup --all/);

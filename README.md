@@ -1,10 +1,13 @@
 <p align="center"><img src="assets/logo.svg" width="112" alt="Codex for Firefox"></p>
 <h1 align="center">Codex for Firefox</h1>
 
-Connect AI coding agents — Codex, OpenCode, Claude Code, or any MCP client — to **your real Firefox**: your logins, your tabs. Agents can search pages, navigate, fill forms, use the keyboard and take screenshots, with optional local action memory for repeat tasks.
+<p align="center"><a href="https://isot.si"><b>isot.si</b></a> · <a href="https://www.npmjs.com/package/codex-for-firefox">npm</a></p>
 
-> **This is an independent community fork** of [opencode-chromium](https://github.com/Quindart-com/opencode-chromium) v2.0.5 (MIT), rebranded and focused on Firefox.
-> It is **not affiliated with, endorsed by, or produced by OpenAI, Mozilla, or the OpenCode project**. "Codex" and "Firefox" are used solely to indicate which products this tool works with.
+> Other languages: [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [中文（简体）](README.zh-CN.md)
+
+Connect AI coding agents — Codex, OpenCode, Claude Code, Qoder, WorkBuddy, ZCode, or any MCP client — to **your real Firefox**: your logins, your tabs. Agents can search pages, navigate, fill forms, use the keyboard, take screenshots, and reuse repeated operations with local action memory.
+
+> **Not affiliated with, endorsed by, or produced by OpenAI, Mozilla, or the OpenCode project**. "Codex" and "Firefox" are used solely to indicate compatibility.
 
 ## How it works
 
@@ -16,14 +19,58 @@ Three local components, no cloud required:
 
 On Firefox (and LibreWolf), page automation runs through the browser's WebDriver BiDi Remote Agent, bound to loopback. Tabs an agent opens stay in a dedicated tab group so you can review what happened. Chromium browsers are also supported when the extension is loaded with explicit IDs, but this fork ships Firefox builds only.
 
+## Supported clients
+
+Besides Codex, OpenCode, and Claude Code, this fork natively supports **Qoder, WorkBuddy, and ZCode** — all via standard MCP (registering an MCP server that exposes the four `browser_run` tools and so on), isomorphic to the Claude family:
+
+| Client | Config file | Integration |
+|---|---|---|
+| Codex | `~/.codex/config.toml` | TOML `mcp_servers` |
+| OpenCode | `~/.config/opencode/opencode.json` | `plugins` / `mcp` |
+| Claude Code / Desktop | `~/.claude.json` etc. | `mcpServers` |
+| Qoder | `~/.qoder/mcp.json` | `mcpServers` (override with `QODER_CONFIG_DIR`) |
+| WorkBuddy | `~/.workbuddy/mcp.json` | `mcpServers` |
+| ZCode | `~/.zcode/cli/config.json` | `mcp.servers` (with `type:"stdio"`, override with `ZCODE_CONFIG_DIR`) |
+
+`setup --all` wires up detected clients; if a client's CLI isn't installed or its config file doesn't exist yet (e.g. first use of Qoder), specify them explicitly with `--targets`:
+
+```sh
+bun src/cli/index.ts setup --targets qoder,workbuddy,zcode
+```
+
+Harness icons are original neutral placeholder graphics used solely to indicate compatibility; trademarks belong to their respective owners, see [NOTICE](extension-src/public/images/harness/NOTICE.md).
+
+## UI features
+
+The popup has been fully redesigned, ready out of the box:
+
+- **Light / dark dual theme**: light by default, automatically switches to dark following the system; all colors are semantic tokens.
+- **Interface language selector**: 中文（简体）, English, Français, Español, Português (Brasil), Русский — auto-follows the browser language by default; switch and persist under "Language" in the popup settings; takes effect across the popup, welcome page, and upload confirmation page.
+- **Session management**: browser profile selection, session lifecycle, and upload confirmations on one screen; tabs opened by agents are collected in a dedicated tab group you can review or close at any time.
+- **Action memory**: save repeated operations as local actions and replay them with one click.
+- **Settings menu**: grouped card layout covering interface language, refresh, connection diagnostics, storage management, and more.
+
 ## Requirements
 
-- Firefox **140+** (or LibreWolf exposing the Remote Agent)
+- Firefox **142+** (or LibreWolf exposing the Remote Agent)
 - Node.js 24+ or Bun 1.1+ for the native host and CLI
 
 ## Install
 
-Signed add-on and npm distribution are in preparation. Until then, run from a checkout:
+```sh
+npx -y codex-for-firefox@latest setup --all
+```
+
+This registers the `com.codex.browser.plugin` native-messaging host for Firefox and LibreWolf, then wires up every agent harness it detects. Use `--targets` to pick explicitly, or `--dry-run --json` to preview.
+
+Then load the Firefox build and restart your coding agent:
+
+- `dist-extension/codex-for-firefox-*-firefox.xpi` from a checkout, or
+- `about:debugging` → Load Temporary Add-on → `dist/extension-firefox/manifest.json`
+
+Pick the browser profile shown in the extension panel. Project home: **[isot.si](https://isot.si)**.
+
+## Install from a checkout
 
 ```sh
 git clone https://github.com/showhoo/codex-for-firefox
@@ -36,12 +83,6 @@ bun src/cli/index.ts setup --all   # wires up detected agent harnesses
 
 Load the built extension in Firefox (about:debugging → Load Temporary Add-on, or a Developer Edition install), then restart your coding agent and pick the browser profile shown in the extension panel.
 
-Once published, the short form will work:
-
-```sh
-npx -y codex-for-firefox@latest setup --all
-```
-
 ## Firefox agent setup
 
 Firefox must expose its Remote Agent on loopback. Use a dedicated automation profile:
@@ -52,7 +93,7 @@ bun src/cli/index.ts firefox configure --profile PROFILE_ID --port 9223
 bun src/cli/index.ts firefox status --profile PROFILE_ID
 ```
 
-Keep the debugging port bound to loopback; other local programs can reach an enabled Remote Agent, so a dedicated profile is recommended. Fully exit the browser and relaunch without the flag to turn it off. Details: [docs/firefox.md](docs/firefox.md), [docs/codex.md](docs/codex.md).
+Keep the debugging port bound to loopback; other local programs can reach an enabled Remote Agent, so a dedicated profile is recommended. To turn it off, fully exit the browser and relaunch without the flag. Details: [docs/firefox.md](docs/firefox.md), [docs/codex.md](docs/codex.md).
 
 ## Security and privacy
 
@@ -64,14 +105,20 @@ Local-first by design: no telemetry, no accounts, no phoning home. Cloud decisio
 bun install --frozen-lockfile --ignore-scripts
 bun run build:extension:firefox    # WXT build (-b firefox --mv3)
 bun run check:firefox              # manifest/zip safety gate
-node scripts/generate-icons.mjs --design A --out extension-src/public/images   # regenerate icons
+node scripts/generate-icons.mjs --design E --out extension-src/public/images   # regenerate icons (current design: E "prism-spark")
 bun test                           # full suite
 ```
 
-Both browser targets share the WXT/React source in `extension-src/`. Architecture notes: [docs/](docs/).
+Both browser targets share the WXT/React source in `extension-src/`; the dual-theme, six-language UI lives in `extension-src/entrypoints/popup/` (WXT/React) and `extension-src/i18n.ts`. Architecture notes: [docs/](docs/).
 
 Bugs and questions: [Issues](https://github.com/showhoo/codex-for-firefox/issues).
 
 ## License and attribution
 
-MIT — see [LICENSE](LICENSE). This fork retains and respects the upstream copyright of Quindart's `opencode-chromium`. The app icon is original artwork generated by `scripts/generate-icons.mjs`. Harness icons in `extension-src/public/images/harness/` identify compatible third-party products and remain the trademarks of their owners (see their [NOTICE](extension-src/public/images/harness/NOTICE.md)).
+Copyright (c) 2026 [ISOT.SI](https://isot.si) (Codex for Firefox). This fork retains and respects the upstream copyright of Quindart's `opencode-chromium` (MIT). Harness icons in `extension-src/public/images/harness/` identify compatible third-party products and remain the trademarks of their owners (see their [NOTICE](extension-src/public/images/harness/NOTICE.md)).
+
+## Sponsor
+
+Codex for Firefox is built and maintained by [ISOT.SI](https://isot.si).
+
+This project is sponsored by [chuangwit.com](https://www.chuangwit.com/) (河南创为铁路器材有限公司 — Henan Chuangwei Railway Equipment Co., Ltd.). For railway overhead contact system equipment, section insulators, switches, and other products or services, please visit the official website.

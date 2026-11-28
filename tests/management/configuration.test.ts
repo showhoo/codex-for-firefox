@@ -109,6 +109,37 @@ test("Claude registrations preserve unrelated servers", () => {
   expect(parse(after).mcpServers.other.command).toBe("keep");
   expect(planConfiguration(after, options)).toBe(after);
 });
+test("Qoder and WorkBuddy register as standard mcpServers clients, preserving unrelated servers", () => {
+  for (const client of ["qoder", "workbuddy"] as const) {
+    const before = '{"mcpServers":{"other":{"command":"keep"}}}';
+    const options = { client, serverPath: "mcp.mjs" };
+    expect(managedConfiguration(before, client)).toBe(false);
+    const after = planConfiguration(before, options);
+    expect(parse(after).mcpServers.other.command).toBe("keep");
+    expect(parse(after).mcpServers["codex-browser-plugin"]).toEqual({ command: process.execPath, args: ["mcp.mjs"] });
+    expect(managedConfiguration(after, client)).toBe(true);
+    expect(planConfiguration(after, options)).toBe(after);
+    const removed = planConfiguration(after, { ...options, action: "uninstall" });
+    expect(parse(removed).mcpServers["codex-browser-plugin"]).toBeUndefined();
+    expect(parse(removed).mcpServers.other.command).toBe("keep");
+  }
+});
+
+test("ZCode registers a stdio server under mcp.servers, preserving plugins and env overrides", () => {
+  const before = '{\n "plugins": {"enabledPlugins": {"foo@bar": true}},\n "mcp": {"servers": {"other": {"type":"http","url":"http://x"}}}\n}';
+  const rendered = planConfiguration(before, { client: "zcode", serverPath: "mcp.mjs", interpreter: "node" });
+  const parsed = parse(rendered);
+  expect(parsed.plugins.enabledPlugins["foo@bar"]).toBe(true);
+  expect(parsed.mcp.servers.other.url).toBe("http://x");
+  expect(parsed.mcp.servers["codex-browser-plugin"]).toEqual({ type: "stdio", command: "node", args: ["mcp.mjs"] });
+  expect(managedConfiguration(rendered, "zcode")).toBe(true);
+  expect(planConfiguration(rendered, { client: "zcode", serverPath: "mcp.mjs", interpreter: "node" })).toBe(rendered);
+  const removed = planConfiguration(rendered, { client: "zcode", serverPath: "mcp.mjs", action: "uninstall" });
+  expect(parse(removed).mcp.servers["codex-browser-plugin"]).toBeUndefined();
+  expect(parse(removed).mcp.servers.other.url).toBe("http://x");
+  expect(managedConfiguration(removed, "zcode")).toBe(false);
+});
+
 test("dry run preserves files; conflicting edit rolls back earlier writes", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "browser-transaction-"));
   try {

@@ -125,7 +125,7 @@ test("Windows Firefox and LibreWolf read the same native host manifest", () => {
   const dir = tempDir("runtime-link-firefox-registration-");
   try {
     const manifestPath = path.join(dir, "com.codex.browser.plugin.firefox.json");
-    fs.writeFileSync(manifestPath, JSON.stringify({ name: HOST_NAME, path: "launcher.cmd", allowed_extensions: ["codex-browser-plugin@showhoo.com"] }));
+    fs.writeFileSync(manifestPath, JSON.stringify({ name: HOST_NAME, path: "launcher.cmd", allowed_extensions: ["codex-for-firefox@showhoo.com"] }));
     const firefox = readRegistration("firefox", dir);
     const librewolf = readRegistration("librewolf", dir);
     assert.equal(librewolf.manifestPath, manifestPath);

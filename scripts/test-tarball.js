@@ -16,7 +16,10 @@ try {
   // GNU tar reads a Windows drive letter as a remote host ("Cannot connect to
   // C:"), so the archive is named relative to its own directory and extracted
   // from there. The relative path works the same way on every platform.
-  execFileSync("tar", ["-xzf", path.basename(tarball), "-C", temp], { cwd: path.dirname(tarball), stdio: "inherit" });
+  // GNU tar reads backslashes as escapes, so the -C target also has to be
+  // passed with forward slashes on Windows (TEMP may live on another drive).
+  const extractDir = process.platform === "win32" ? temp.replaceAll("\\", "/") : temp;
+  execFileSync("tar", ["-xzf", path.basename(tarball), "-C", extractDir], { cwd: path.dirname(tarball), stdio: "inherit" });
   const packageRoot = path.join(temp, "package");
   for (const relative of ["dist/core/index.js", "dist/adapters/mcp/server.js", "dist/adapters/opencode/index.js", "dist/cli/index.js"]) {
     if (!fs.existsSync(path.join(packageRoot, relative))) throw new Error(`Tarball is missing ${relative}`);

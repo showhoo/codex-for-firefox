@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { decisionChoice,decisionServices } from "../../../src/shared/decision-catalog.ts";
+import { PRODUCT } from "../../../src/shared/product.ts";
 import { protectKey,revealKey } from "./credentials.js";
 
 export const providerSettingsSchema = z.object({
@@ -22,8 +23,8 @@ export function providerModel(settings: ProviderSettings, image = false): string
 }
 export function providerSettingsPath(): string {
   const base = process.env.AGENT_BROWSER_PROVIDER_DIR ?? (process.platform === "win32" ?
-    path.join(process.env.LOCALAPPDATA ?? os.homedir(), "OpenCodeBrowser", "providers") :
-    path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), "opencode-browser", "providers"));
+    path.join(process.env.LOCALAPPDATA ?? os.homedir(), PRODUCT.runtimeDirectory[0], "providers") :
+    path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), PRODUCT.runtimeDirectory[0].toLowerCase(), "providers"));
   return path.join(base, "settings.json");
 }
 export function credentialPath(): string { return path.join(path.dirname(providerSettingsPath()), "credentials.json"); }

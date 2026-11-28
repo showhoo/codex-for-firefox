@@ -26,7 +26,7 @@ in Settings.
 ## What the extension does
 
 - The extension receives tool calls from a locally running native messaging host
-  (`com.opencode.browser.plugin`) and executes them in your copy of the browser.
+  (`com.codex.browser.plugin`) and executes them in your copy of the browser.
 - It can create and control tabs, read pages, download files, run searches
   against your browsing history, and deliver click, type, scroll, drag, and
   screenshot automation on your behalf.

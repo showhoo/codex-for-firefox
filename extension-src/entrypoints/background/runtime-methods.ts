@@ -309,7 +309,7 @@ rpc.register("nameSession", async (params) => {
         throw new Error("Session name must contain 1 to 120 characters.");
     session.name = params.name.trim();
     if (session.groupId !== null && Number.isInteger(session.groupId) && chrome.tabGroups) {
-        await chrome.tabGroups.update(session.groupId, { title: session.name ?? "OpenCode", color: SESSION_GROUP_COLOR });
+        await chrome.tabGroups.update(session.groupId, { title: session.name ?? "Codex for Firefox", color: SESSION_GROUP_COLOR });
     }
     await persistSessions().catch(() => { });
     return {};

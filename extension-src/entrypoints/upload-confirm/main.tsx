@@ -1,7 +1,6 @@
 import { useEffect,useState } from "react";
 import { createRoot } from "react-dom/client";
-import { browser } from "wxt/browser";
-import { setDocumentLanguage } from "../../i18n";
+import { applyLanguageOverride,t } from "../../i18n";
 import { formatBytes,sendMessage } from "../popup/api";
 import "../popup/popup.css";
 
@@ -13,7 +12,7 @@ function ConfirmUpload() {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     sendMessage<{ result?: UploadRequest; error?: string }>({ type: "GET_UPLOAD_REQUEST", token }).then(reply => {
-      if (!reply.result || reply.error) throw new Error(reply.error ?? browser.i18n.getMessage("uploadExpired"));
+      if (!reply.result || reply.error) throw new Error(reply.error ?? t("uploadExpired"));
       setRequest(reply.result);
     }).catch(reason => setError(String(reason.message ?? reason)));
   }, [token]);
@@ -27,26 +26,28 @@ function ConfirmUpload() {
   }
   return <main className="upload-confirm">
     <header className="upload-identity"><img src="/images/icon32.png" width="32" height="32" alt="" /><span>codex-for-firefox</span></header>
-    <h1>{browser.i18n.getMessage("uploadTitle")}</h1>
+    <h1>{t("uploadTitle")}</h1>
     {request ? <>
-      <p>{browser.i18n.getMessage(request.files.length === 1 ? "uploadSendOne" : "uploadSendMany")}</p>
+      <p>{t(request.files.length === 1 ? "uploadSendOne" : "uploadSendMany")}</p>
       <p className="upload-destination">{request.destination}</p>
-      <p>{browser.i18n.getMessage("uploadWebsiteWarning")}</p>
+      <p>{t("uploadWebsiteWarning")}</p>
       <ul className="upload-files">{request.files.map((file, index) => <li key={index}>
-        {file.preview && <img className="upload-preview" src={file.preview} alt={browser.i18n.getMessage("uploadPreview", [file.name])} />}
-        <div><strong>{file.name}</strong><span>{formatBytes(file.size)}</span><details><summary>{browser.i18n.getMessage("uploadFileLocation")}</summary><p>{file.path}</p></details></div>
+        {file.preview && <img className="upload-preview" src={file.preview} alt={t("uploadPreview", [file.name])} />}
+        <div><strong>{file.name}</strong><span>{formatBytes(file.size)}</span><details><summary>{t("uploadFileLocation")}</summary><p>{file.path}</p></details></div>
       </li>)}</ul>
-      <p className="upload-expiry">{browser.i18n.getMessage("uploadExpiry")}</p>
+      <p className="upload-expiry">{t("uploadExpiry")}</p>
       <div className="upload-actions">
-        <button className="button" autoFocus disabled={busy} onClick={event => { if (event.nativeEvent.isTrusted) void decide(false); }}>{browser.i18n.getMessage("uploadCancel")}</button>
-        <button className="button button-primary" disabled={busy || !!error} onClick={event => { if (event.nativeEvent.isTrusted) void decide(true); }}>{browser.i18n.getMessage(busy ? "uploadSaving" : "uploadAllow")}</button>
+        <button className="button" autoFocus disabled={busy} onClick={event => { if (event.nativeEvent.isTrusted) void decide(false); }}>{t("uploadCancel")}</button>
+        <button className="button button-primary" disabled={busy || !!error} onClick={event => { if (event.nativeEvent.isTrusted) void decide(true); }}>{t(busy ? "uploadSaving" : "uploadAllow")}</button>
       </div>
-    </> : !error && <p role="status">{browser.i18n.getMessage("uploadLoading")}</p>}
+    </> : !error && <p role="status">{t("uploadLoading")}</p>}
     {error && <p role="alert" className="upload-error">{error}</p>}
   </main>;
 }
-setDocumentLanguage();
-document.title = `${browser.i18n.getMessage("uploadTitle")} · Codex for Firefox`;
-const root = document.getElementById("root");
-if (!root) throw new Error("Missing upload confirmation root");
-createRoot(root).render(<ConfirmUpload />);
+// Honor the stored language override before the first render, like the popup does.
+void applyLanguageOverride().then(() => {
+  document.title = `${t("uploadTitle")} · Codex for Firefox`;
+  const root = document.getElementById("root");
+  if (!root) throw new Error("Missing upload confirmation root");
+  createRoot(root).render(<ConfirmUpload />);
+});

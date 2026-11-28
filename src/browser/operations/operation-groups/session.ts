@@ -36,14 +36,14 @@ export function createSessionOperations(dependencies: Dependencies) {
         },
       }),
       browser_list_profiles: tool({
-        description: "List currently connected browser profiles available to OpenCode. Closed profiles are not launched or returned.",
+        description: "List currently connected browser profiles available to the agent. Closed profiles are not launched or returned.",
         args: {},
         async execute() {
           return stringify({ profiles: await listBrowserProfiles() });
         },
       }),
       browser_selected_profile: tool({
-        description: "Return the browser profile selected for this OpenCode session, if any.",
+        description: "Return the browser profile selected for this agent session, if any.",
         args: {},
         async execute(_args, context) {
           const selectedProfileId = selectedProfilesBySession.get(sessionKey(context)) ?? null;
@@ -114,7 +114,7 @@ export function createSessionOperations(dependencies: Dependencies) {
         },
       }),
       browser_new_tab: tool({
-        description: "Create a new Chromium tab controlled by OpenCode.",
+        description: "Create a new Chromium tab controlled by the agent.",
         args: {},
         async execute(_args, context) {
           const { profileId, result } = await extensionProfileRequest(context, "createTab");

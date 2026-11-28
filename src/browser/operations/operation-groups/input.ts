@@ -17,7 +17,7 @@ export function createInputOperations(dependencies: Dependencies) {
   const { sessionKey, fillFocusedEditable, executeCdpRequest, cdp, enableCdpDomains, activate, moveCursor, pointCursor, resolveCursorPoint, inputGesture, mouseButtons, stringify, mouseStep, interpolatePath, runtimeEvaluate, finiteNumber, performClick, cursorEnabled, domNodeHoverTargetExpression, clickAtPointExpression, selectorHoverTargetExpression, focusedEditableSnapshotExpression, focusedEditableTargetExpression, clickPoint, hoverPoint, insertTextAndVerify, pressKey, scrollTab } = dependencies;
   return {
       browser_move: tool({
-        description: "Move the visible OpenCode cursor overlay in a Chromium tab.",
+        description: "Move the visible Codex cursor overlay in a Chromium tab.",
         args: {
           tabId: tool.schema.number().int().positive(),
           x: tool.schema.number(),

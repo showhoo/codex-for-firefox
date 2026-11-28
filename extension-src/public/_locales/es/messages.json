@@ -1597,5 +1597,14 @@
   },
   "settingsStatusUnavailable": {
     "message": "No se pudieron cargar algunos ajustes."
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "languageAuto": {
+    "message": "Automático (idioma del navegador)"
+  },
+  "languageAutoOption": {
+    "message": "Automático"
   }
 }

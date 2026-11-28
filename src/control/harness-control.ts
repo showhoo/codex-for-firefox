@@ -5,14 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { harnessLabels,safeClientVersion,type HarnessKind } from "../shared/connections.ts";
 import { FrameDecoder,writeFrame } from "../shared/node-framing.ts";
+import { PRODUCT } from "../shared/product.ts";
 import { record } from "../shared/values.ts";
 import { atomicJson,processAlive } from "./leases.ts";
 import { runtimeDirectory } from "./state.ts";
 
 export interface HarnessControlRecord { id: string; pid: number; harness: HarnessKind; version: string; harnessVersion: string | null; socket: string; token: string; updatedAt: number }
 export function ownSocket(id: string) {
-  if (process.platform === "win32") return "\\\\.\\pipe\\opencode-browser-agent-" + id;
-  const name = "ocb-" + id.replaceAll("-", "") + ".sock", candidate = path.join(os.tmpdir(), name);
+  if (process.platform === "win32") return "\\\\.\\pipe\\" + PRODUCT.packageName + "-agent-" + id;
+  const name = "cff-" + id.replaceAll("-", "") + ".sock", candidate = path.join(os.tmpdir(), name);
   // macOS limits sockaddr_un paths to 104 bytes, including the terminator.
   // Its per-user temporary directory can consume most of that allowance.
   return Buffer.byteLength(candidate) < 100 ? candidate : path.join("/tmp", name);

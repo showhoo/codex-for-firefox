@@ -63,10 +63,10 @@ The plugin catalog, installed skill, npm CLI, browser extension, and managed run
 For released versions, register the GitHub marketplace once:
 
 ```sh
-codex plugin marketplace add Quindart-com/codex-for-firefox --ref master --sparse .codex-plugin --sparse .agents/plugins --sparse skills --sparse docs --sparse assets
+codex plugin marketplace add showhoo/codex-for-firefox --ref master --sparse .codex-plugin --sparse .agents/plugins --sparse skills --sparse docs --sparse assets
 ```
 
-Refresh an existing snapshot with `codex plugin marketplace upgrade showhoo-browser`, reopen the plugin browser, choose Quindart Browser, and install/update the displayed release. An older open development checkout can expose its own older project catalog. GitHub-backed marketplaces still use local snapshots; do not promise that Codex polls a raw GitHub file on every request or immediately adopts every upstream change.
+Refresh an existing snapshot with `codex plugin marketplace upgrade showhoo-browser`, reopen the plugin browser, choose Codex for Firefox Browser, and install/update the displayed release. An older open development checkout can expose its own older project catalog. GitHub-backed marketplaces still use local snapshots; do not promise that Codex polls a raw GitHub file on every request or immediately adopts every upstream change.
 
 Production native-host startup schedules marketplace repair independently of MCP startup, then checks on a bounded schedule. The helper restores an enabled plugin's missing upstream source, upgrades its Git snapshot and installs through the supported Codex CLI. It verifies the actual cached plugin manifest and local launcher before recording success; same-version catalogs are rechecked after six hours and failures retry after backoff. Explicitly local or pinned catalogs, development checkouts and other marketplaces are preserved. Catalog installation does not reload a failed chat connection: Codex still owns that step.
 

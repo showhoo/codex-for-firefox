@@ -40,6 +40,26 @@ describe("release metadata", () => {
     expect(compareVersions("2.0.0", "2.0.0-rc.1")).toBe(1);
     expect(compareVersions("2.0.0-rc.2", "2.0.0-rc.1")).toBe(1);
   });
+
+  test("restarts the version lineage when the package declares a new one", () => {
+    const firstRelease = { previousLineage: undefined, currentLineage: "codex-for-firefox" };
+    expect(checkVersionBump("2.0.5", "0.9.0", firstRelease)).toEqual({
+      shouldRelease: true,
+      lineageReset: true,
+      previousLineage: null,
+      currentLineage: "codex-for-firefox",
+      previous: "2.0.5",
+      version: "0.9.0",
+      tag: "v0.9.0",
+    });
+    // The first release of a new lineage publishes even if the number repeats.
+    expect(checkVersionBump("2.0.5", "2.0.5", firstRelease).shouldRelease).toBe(true);
+    // Sharing a lineage keeps strict monotonicity, including a downgrade.
+    const sameLineage = { previousLineage: "codex-for-firefox", currentLineage: "codex-for-firefox" };
+    expect(() => checkVersionBump("2.0.5", "0.9.0", sameLineage)).toThrow(/must increase/);
+    // Without lineage metadata the SemVer-only behaviour is unchanged.
+    expect(() => checkVersionBump("2.0.5", "0.9.0")).toThrow(/must increase/);
+  });
 });
 
 describe("popup privacy surface", () => {

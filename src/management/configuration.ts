@@ -64,7 +64,8 @@ export function managedConfiguration(before: string, client: HarnessId, serverPa
     if (client === "dsh") return deepSeekManaged(before);
     if (client === "codex") return nativeCodexMcpEnabled(before) || object(parseToml(before).mcp_servers)[SERVER_ID] !== undefined;
     const config = jsonConfig(before);
-    if (client.startsWith("claude")) return object(config.mcpServers)[SERVER_ID] !== undefined;
+    if (client === "claude-code" || client === "claude-desktop" || client === "qoder" || client === "workbuddy") return object(config.mcpServers)[SERVER_ID] !== undefined;
+    if (client === "zcode") return object(object(config.mcp).servers)[SERVER_ID] !== undefined;
     const plugins = [...(Array.isArray(config.plugin) ? config.plugin : []), ...(Array.isArray(config.plugins) ? config.plugins : [])];
     const mcp = object(config.mcp);
     return plugins.some(entry => ownPlugin(entry, serverPath)) || mcp[SERVER_ID] !== undefined || object(mcp.servers)[SERVER_ID] !== undefined;
@@ -116,10 +117,16 @@ export function planConfiguration(before: string, options: ConfigOptions): strin
   const config = jsonConfig(before);
   let after = before;
   const installing = options.action !== "uninstall";
-  if (options.client.startsWith("claude")) {
+  if (options.client === "claude-code" || options.client === "claude-desktop" || options.client === "qoder" || options.client === "workbuddy") {
     object(config.mcpServers);
     return set(after, ["mcpServers", SERVER_ID], installing ? {
       command: options.interpreter ?? process.execPath, args: [options.serverPath],
+    } : undefined);
+  }
+  if (options.client === "zcode") {
+    object(object(config.mcp).servers);
+    return set(after, ["mcp", "servers", SERVER_ID], installing ? {
+      type: "stdio", command: options.interpreter ?? process.execPath, args: [options.serverPath],
     } : undefined);
   }
   const major = Number.parseInt(options.version ?? "1", 10);

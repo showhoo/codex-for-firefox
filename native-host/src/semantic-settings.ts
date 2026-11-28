@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { readJsonIfPresent } from "../../src/shared/node-files.ts";
 import { record } from "../../src/shared/values.ts";
+import { PRODUCT } from "../../src/shared/product.ts";
 import { DEEP_MODEL_ID,DEFAULT_MODEL_ID,semanticModels } from "./semantic-models.ts";
 import { type SemanticModel,type SemanticSettings,type SettingsInput } from "./semantic-types.ts";
 export { SEMANTIC_MODELS } from "./semantic-models.ts";
@@ -37,10 +38,10 @@ export function appDataDir() {
   const configured = process.env.AGENT_BROWSER_SEMANTIC_DIR ?? process.env[MODEL_CACHE_ENV];
   if (configured) return path.resolve(configured);
   if (process.platform === "win32" && process.env.LOCALAPPDATA) {
-    return path.join(process.env.LOCALAPPDATA, "OpenCodeBrowser", "semantic");
+    return path.join(process.env.LOCALAPPDATA, PRODUCT.runtimeDirectory[0], "semantic");
   }
-  if (process.env.XDG_CACHE_HOME) return path.join(process.env.XDG_CACHE_HOME, "opencode-browser", "semantic");
-  return path.join(os.homedir(), ".cache", "opencode-browser", "semantic");
+  if (process.env.XDG_CACHE_HOME) return path.join(process.env.XDG_CACHE_HOME, PRODUCT.runtimeDirectory[0].toLowerCase(), "semantic");
+  return path.join(os.homedir(), ".cache", PRODUCT.runtimeDirectory[0].toLowerCase(), "semantic");
 }
 
 export function semanticDataDir() {

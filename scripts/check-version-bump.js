@@ -32,17 +32,28 @@ export function compareVersions(first, second) {
   return 0;
 }
 
-export function checkVersionBump(previous, current) {
-  if (previous === current) return { shouldRelease: false, previous, version: current, tag: `v${current}` };
-  if (compareVersions(current, previous) <= 0) {
+export function checkVersionBump(previous, current, { previousLineage, currentLineage } = {}) {
+  // A package that introduces its own `releaseLineage` starts a fresh version
+  // line: inheriting 2.0.5 from upstream and shipping 0.9.0 as this lineage's
+  // first release is not a downgrade. Once both sides share a lineage, SemVer
+  // monotonicity applies again.
+  const lineageReset = Boolean(currentLineage && currentLineage !== previousLineage);
+  if (previous === current && !lineageReset) return { shouldRelease: false, previous, version: current, tag: `v${current}` };
+  if (!lineageReset && compareVersions(current, previous) <= 0) {
     throw new Error(`Package version must increase on the release branch (${previous} -> ${current}).`);
   }
-  return { shouldRelease: true, previous, version: current, tag: `v${current}` };
+  return lineageReset
+    ? { shouldRelease: true, lineageReset, previousLineage: previousLineage ?? null, currentLineage, previous, version: current, tag: `v${current}` }
+    : { shouldRelease: true, previous, version: current, tag: `v${current}` };
+}
+
+function packageAt(ref) {
+  const content = execFileSync("git", ["show", `${ref}:package.json`], { cwd: root, encoding: "utf8" });
+  return JSON.parse(content);
 }
 
 function packageVersionAt(ref) {
-  const content = execFileSync("git", ["show", `${ref}:package.json`], { cwd: root, encoding: "utf8" });
-  return JSON.parse(content).version;
+  return packageAt(ref).version;
 }
 
 function extensionManifestVersionAt(ref) {
@@ -67,10 +78,11 @@ if (process.argv[1]?.endsWith("check-version-bump.js")) {
     const beforeIndex = process.argv.indexOf("--before");
     const outputIndex = process.argv.indexOf("--github-output");
     if (beforeIndex === -1 || !process.argv[beforeIndex + 1]) throw new Error("--before <git-ref> is required");
-    const current = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
+    const currentPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+    const current = currentPackage.version;
     const before = process.argv[beforeIndex + 1];
-    const previous = packageVersionAt(before);
-    let result = checkVersionBump(previous, current);
+    const previousPackage = packageAt(before);
+    let result = checkVersionBump(previousPackage.version, current, { previousLineage: previousPackage.releaseLineage, currentLineage: currentPackage.releaseLineage });
     if (!result.shouldRelease) {
       const currentManifest = extensionManifestVersionAt("HEAD");
       if (isManifestVersionSyncRetry(extensionManifestVersionAt(before), currentManifest, current)) {

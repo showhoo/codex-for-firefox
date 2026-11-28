@@ -1,6 +1,6 @@
 # Firefox and LibreWolf
 
-The Firefox MV3 add-on shares the Chromium popup and session lifecycle. Its stable identity is `codex-browser-plugin@showhoo.com`. Native messaging uses Mozilla's `allowed_extensions`; Chromium keeps its own `allowed_origins`.
+The Firefox MV3 add-on shares the Chromium popup and session lifecycle. Its stable identity is `codex-for-firefox@showhoo.com`. Native messaging uses Mozilla's `allowed_extensions`; Chromium keeps its own `allowed_origins`.
 
 ## Guided setup
 
@@ -19,7 +19,7 @@ The remote port is a local automation boundary. Other local programs can connect
 
 Core browsing uses WebDriver BiDi for trusted pointer/keyboard input, evaluation, navigation, screenshots, dialogs, and approved file inputs. Extension session ownership still controls admission and finalization. Native groups are used where supported; ownership bookkeeping applies otherwise. Raw CDP, Chromium traces, and capabilities the Firefox backend does not implement return an explicit unsupported result. PNG and JPEG screenshots are supported; WebP is unavailable on Firefox.
 
-Windows, macOS, and Linux discovery includes Firefox and LibreWolf. Firefox 140+ is required. LibreWolf privacy settings may disable its Remote Agent; the health check reports this rather than silently changing preferences. No Android setup is provided. See release verification notes for the browsers and flows actually exercised.
+Windows, macOS, and Linux discovery includes Firefox and LibreWolf. Firefox 142+ is required. LibreWolf privacy settings may disable its Remote Agent; the health check reports this rather than silently changing preferences. No Android setup is provided. See release verification notes for the browsers and flows actually exercised.
 
 Download observations are limited to the current session's controlled tabs. The
 backend detects support for attributed download events: Firefox 144 introduced
@@ -41,6 +41,8 @@ bun run zip:extension:firefox
 bun run check:firefox
 bun run firefox:submit -- --dry-run
 ```
+
+Both extension builds apply `scripts/patch-react-innerhtml.js` after WXT compiles. React DOM contains two dynamic `innerHTML` assignments in its `dangerouslySetInnerHTML` handler; this project never uses that prop (there is no `innerHTML` in `extension-src/`), so the build rewrites both to `replaceChildren()` with nodes parsed by `DOMParser`. The transform is idempotent and fails loudly if React's minified output changes. `bun run check:firefox` verifies the patch is present and requires zero validator warnings, so a newly introduced unsafe assignment cannot ship.
 
 The Firefox workflow validates pull requests without publishing. On a forward version bump reaching master, it uploads a listed AMO version with source and build instructions. Repository secrets `WEB_EXT_API_KEY` (issuer) and `WEB_EXT_API_SECRET` authenticate publication. Credentials never belong in committed files or release notes.
 

@@ -94,7 +94,7 @@ function extensionMatches(id, extension, expectedIds) {
 
 function inspect(browser, explicitId) {
   const root = userDataRoot(browser);
-  const expectedIds = BROWSERS[browser].engine === "gecko" ? [explicitId ?? "codex-browser-plugin@showhoo.com"] : configuredExtensionIds(explicitId);
+  const expectedIds = BROWSERS[browser].engine === "gecko" ? [explicitId ?? "codex-for-firefox@showhoo.com"] : configuredExtensionIds(explicitId);
   const matches = [];
   const paths = BROWSERS[browser].engine === "gecko" ? firefoxProfiles(root).map(profile => path.join(profile.path, "extensions.json")) : preferencePaths(root);
   for (const preferencesPath of paths) {

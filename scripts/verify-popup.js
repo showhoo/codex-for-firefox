@@ -15,7 +15,7 @@ import { SEMANTIC_MODELS } from "../native-host/dist/semantic-models.js";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fixtureMessages = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(root, "extension-src/public/_locales/en/messages.json"), "utf8"))).map(([key, value]) => [key, value.message]));
 const storeFixture = process.argv.includes("--store-fixture");
-const fixtureVersion = storeFixture ? JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version : "1.9.1";
+const fixtureVersion = storeFixture ? JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version : "0.10";
 fs.mkdirSync(path.join(root, "reports"), { recursive: true });
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "popup-verification-"));
 const stores = [new MemoryStore({ root: fixture }), new MemoryStore({ root: fixture })];
@@ -61,7 +61,7 @@ usageRows.push({ at: Date.UTC(new Date().getUTCFullYear() - 1, 5, 1), route: "op
 fs.writeFileSync(path.join(process.env.AGENT_BROWSER_PROVIDER_DIR, "usage.jsonl"), usageRows.map(row => JSON.stringify(row)).join("\n") + "\n");
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.url === "/fixture-bootstrap.js") { res.setHeader("Content-Type", "text/javascript"); res.end(`globalThis.chrome = { i18n: { getUILanguage: () => "en", getMessage: (key, values) => { let result = (${JSON.stringify(fixtureMessages)})[key] || key; for (const [index, value] of (Array.isArray(values) ? values : values === undefined ? [] : [values]).entries()) result = result.replaceAll("$" + (index + 1), value); return result; } }, storage: { local: { get: async () => ({localModelDeprecationDismissed:${storeFixture}}), set: async () => {} } }, runtime: { id: "fixture", getURL: value => value, getManifest: () => ({version:${JSON.stringify(fixtureVersion)}}), connect: () => ({onMessage:{addListener(){}},onDisconnect:{addListener(){}},disconnect(){}}), sendMessage: message => fetch("/rpc", {method:"POST",body:JSON.stringify(message)}).then(r=>r.json()) } };`); return; }
+    if (req.url === "/fixture-bootstrap.js") { res.setHeader("Content-Type", "text/javascript"); res.end(`globalThis.chrome = { i18n: { getUILanguage: () => "en", getMessage: (key, values) => { let result = (${JSON.stringify(fixtureMessages)})[key] || key; for (const [index, value] of (Array.isArray(values) ? values : values === undefined ? [] : [values]).entries()) result = result.replaceAll("$" + (index + 1), value); return result; } }, storage: { local: (function(){ var KEY = "fixtureExtensionStorage"; function load(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } } function save(data){ try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} } var defaults = { localModelDeprecationDismissed:${storeFixture} }; return { get: async function(keys){ var data = Object.assign({}, defaults, load()); if (keys === null || keys === undefined) return data; if (typeof keys === "string") { var one = {}; one[keys] = data[keys]; return one; } if (Array.isArray(keys)) return keys.reduce(function(acc,k){ acc[k] = data[k]; return acc; }, {}); return Object.keys(keys).reduce(function(acc,k){ acc[k] = data[k] !== undefined ? data[k] : keys[k]; return acc; }, {}); }, set: async function(items){ save(Object.assign(load(), items)); }, remove: async function(keys){ var data = load(); (Array.isArray(keys) ? keys : [keys]).forEach(function(k){ delete data[k]; }); save(data); } }; })() }, runtime: { id: "fixture", getURL: value => value, getManifest: () => ({version:${JSON.stringify(fixtureVersion)}}), connect: () => ({onMessage:{addListener(){}},onDisconnect:{addListener(){}},disconnect(){}}), sendMessage: message => fetch("/rpc", {method:"POST",body:JSON.stringify(message)}).then(r=>r.json()) } };`); return; }
     if (req.url === "/rpc") {
       let text = "";
       for await (const chunk of req) text += chunk;
@@ -125,7 +125,7 @@ const server = http.createServer(async (req, res) => {
         result = { semantic: { settings: semanticSettings, models: SEMANTIC_MODELS.map(model => ({ ...model, cache: { cached: false } })), catalogStatus: "builtin" } };
       }
       else if (message.type === "SNOOZE_VERSION_NOTICE") {
-        versionStatus.versionReminder = { key: versionNotice("1.9.1", versionStatus).key, until: Date.now() + 7 * 86400000 };
+        versionStatus.versionReminder = { key: versionNotice("0.10", versionStatus).key, until: Date.now() + 7 * 86400000 };
         result = { ok: true };
       } else result = { status: versionStatus };
       // The reply is computed now but delivered late, like a stale load racing the user's typing.
@@ -146,6 +146,17 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 console.log("Popup fixture ready at", server.address().port);
 if (process.argv.includes("--serve")) {
   versionStatus.nativeHostVersion = fixtureVersion; versionStatus.clientVersions = [fixtureVersion];
+  // Live review shows every supported client, including this fork's added harnesses.
+  harnessConnections.harnesses = [
+    { harness: "codex", installed: true, configured: true, version: "1.2.3" },
+    { harness: "opencode", installed: true, configured: true, version: "2.0.0" },
+    { harness: "dsh", installed: true, configured: true, version: "0.2.0" },
+    { harness: "claude-code", installed: true, configured: true, version: "1.0.0" },
+    { harness: "claude-desktop", installed: true, configured: true, version: "1.0.0" },
+    { harness: "qoder", installed: true, configured: true, version: "0.10.0" },
+    { harness: "workbuddy", installed: true, configured: true, version: "0.10.0" },
+    { harness: "zcode", installed: true, configured: true, version: "0.10.0" },
+  ];
   console.log("Live review URL: http://127.0.0.1:" + server.address().port + "/popup.html");
   process.on("SIGINT", () => { server.closeAllConnections(); server.close(); for (const item of stores) item.close(); fs.rmSync(fixture, { recursive: true, force: true }); process.exit(0); });
   await new Promise(() => {});

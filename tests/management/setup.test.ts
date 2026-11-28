@@ -24,6 +24,9 @@ function fixture() {
     ["claude-code", path.join(home, ".claude.json"), '{"mcpServers":{"other":{"command":"keep"}}}'],
     ["claude-desktop", path.join(home, "Claude/claude_desktop_config.json"), '{"mcpServers":{"other":{"command":"keep"}}}'],
     ["dsh", path.join(home, ".dsh/profiles/web/cordis.patch.yml"), "[]\n"],
+    ["qoder", path.join(home, ".qoder/mcp.json"), '{"mcpServers":{"other":{"command":"keep"}}}'],
+    ["workbuddy", path.join(home, ".workbuddy/mcp.json"), '{"mcpServers":{"other":{"command":"keep"}}}'],
+    ["zcode", path.join(home, ".zcode/cli/config.json"), '{"plugins":{"enabledPlugins":{"foo@bar":true}}}'],
   ];
   const rows: Harness[] = specs.map(([id, configPath, text]) => {
     fs.mkdirSync(path.dirname(configPath!), { recursive: true }); fs.writeFileSync(configPath!, text!);
@@ -74,7 +77,7 @@ test("targeted setup previews all changes, registers a host, preserves unrelated
 test("setup --all connects only detected supported apps and uninstall leaves browser registration in place", async () => {
   const f = fixture();
   try {
-    f.rows[3]!.supported = false; f.rows[4]!.installed = false;
+    for (const row of f.rows.slice(3)) { row.supported = false; row.installed = false; }
     const untouched = f.rows.slice(3).map(row => fs.readFileSync(row.configPath, "utf8"));
     const first = await manageSetup(["--all", "--json"], false, f.environment);
     expect(first.targets).toEqual(["codex", "opencode", "claude-code"]);
@@ -86,6 +89,28 @@ test("setup --all connects only detected supported apps and uninstall leaves bro
     expect(fs.existsSync(f.registration)).toBe(true);
     expect((parseToml(fs.readFileSync(f.rows[0]!.configPath, "utf8")).mcp_servers as Record<string, unknown>)["codex-browser-plugin"]).toBeUndefined();
     expect(fs.existsSync(path.join(f.home, ".codex/skills/codex-browser-plugin/SKILL.md"))).toBe(false);
+  } finally { fs.rmSync(f.home, { recursive: true, force: true }); }
+});
+
+test("setup --targets installs Qoder, WorkBuddy and ZCode without touching other harness configs", async () => {
+  const f = fixture();
+  try {
+    const untouched = [f.rows[0], f.rows[1], f.rows[2], f.rows[3], f.rows[4]].map(row => fs.readFileSync(row!.configPath, "utf8"));
+    const result = await manageSetup(["--targets", "qoder,workbuddy,zcode", "--json"], false, f.environment);
+    expect(result.targets).toEqual(["qoder", "workbuddy", "zcode"]);
+    for (const row of [f.rows[5], f.rows[6], f.rows[7]]) {
+      expect(fs.readFileSync(row!.configPath, "utf8")).toContain("codex-browser-plugin");
+    }
+    const zcode = JSON.parse(fs.readFileSync(f.rows[7]!.configPath, "utf8"));
+    expect(zcode.mcp.servers["codex-browser-plugin"].type).toBe("stdio");
+    expect(zcode.plugins.enabledPlugins["foo@bar"]).toBe(true);
+    const workbuddy = JSON.parse(fs.readFileSync(f.rows[6]!.configPath, "utf8"));
+    expect(workbuddy.mcpServers["codex-browser-plugin"]).toBeDefined();
+    expect([f.rows[0], f.rows[1], f.rows[2], f.rows[3], f.rows[4]].map(row => fs.readFileSync(row!.configPath, "utf8"))).toEqual(untouched);
+    const again = await manageSetup(["--targets", "qoder,workbuddy,zcode", "--json"], false, f.environment);
+    expect(again.changedFiles).toEqual([]);
+    await manageSetup(["--targets", "qoder,workbuddy,zcode", "--json"], true, f.environment);
+    expect(fs.readFileSync(f.rows[7]!.configPath, "utf8")).not.toContain("codex-browser-plugin");
   } finally { fs.rmSync(f.home, { recursive: true, force: true }); }
 });
 

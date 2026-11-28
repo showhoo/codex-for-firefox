@@ -7,7 +7,7 @@ body:
       value: |
         Describe one problem per report. A small reproduction helps us investigate even when the affected website requires an account.
 
-        **This issue will be public.** Remove credentials, cookies, access tokens, personal information, private URLs, local user paths, and confidential page contents from examples, logs, and screenshots. Do not attach browser profiles or full configuration files. Report vulnerabilities using our [security policy](https://github.com/Quindart-com/opencode-chromium/security/policy).
+        **This issue will be public.** Remove credentials, cookies, access tokens, personal information, private URLs, local user paths, and confidential page contents from examples, logs, and screenshots. Do not attach browser profiles or full configuration files. Report vulnerabilities using our [security policy](https://github.com/showhoo/codex-for-firefox/security/policy).
   - type: textarea
     id: problem
     attributes:

@@ -3,7 +3,7 @@ export const PRODUCT = Object.freeze({
   pluginId: "codex-browser-plugin",
   mcpBin: "codex-for-firefox-mcp",
   nativeHost: "com.codex.browser.plugin",
-  firefoxExtensionId: "codex-browser-plugin@showhoo.com",
+  firefoxExtensionId: "codex-for-firefox@showhoo.com",
   runtimeDirectory: ["CodexFirefox", "browser"] as const,
   runtimeEnvironment: "CODEX_FIREFOX_RUNTIME_DIR",
 });

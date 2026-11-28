@@ -58,6 +58,22 @@ const rotated = (pred, deg) => {
   };
 };
 
+// ---- color factories: layers may carry a color function for gradients ----
+const mix = (c0, c1, t) => {
+  const k = clamp(t, 0, 1);
+  return [Math.round(c0[0] + (c1[0] - c0[0]) * k), Math.round(c0[1] + (c1[1] - c0[1]) * k), Math.round(c0[2] + (c1[2] - c0[2]) * k)];
+};
+// Linear gradient between two points in 512 design space.
+const linear = (x1, y1, x2, y2, c0, c1) => {
+  const vx = x2 - x1, vy = y2 - y1, len2 = vx * vx + vy * vy || 1;
+  return (x, y) => mix(c0, c1, clamp(((x - x1) * vx + (y - y1) * vy) / len2, 0, 1));
+};
+// Radial gradient around a center, from r0 (c0) out to r1 (c1).
+const radial = (cx, cy, r0, r1, c0, c1) => {
+  const span = r1 - r0 || 1;
+  return (x, y) => mix(c0, c1, clamp((Math.hypot(x - cx, y - cy) - r0) / span, 0, 1));
+};
+
 // ---- candidate designs: ordered layers, last wins ----
 const DESIGNS = {
   A: { name: "prompt-badge", layers: [
@@ -84,6 +100,46 @@ const DESIGNS = {
     { test: rotated((x, y) => capsule(150, 0, 100, 52, 36)(x, y), 240), color: hex(0x10a37f) },
     { test: disk(256, 256, 30), color: hex(0x14181f) },
   ] },
+  // D — aurora-orb: dark squircle, emerald orb, white four-point agent spark.
+  D: { name: "aurora-orb", layers: [
+    { test: roundedRect(115), color: hex(0x0d1017) },
+    { test: disk(256, 256, 186), color: radial(256, 218, 0, 380, hex(0x2ee6a0), hex(0x0b7f54)) },
+    { test: disk(256, 256, 128), color: hex(0x0c1016) },
+    { test: capsule(256, 168, 256, 344, 38), color: hex(0xf2f7f4) },
+    { test: capsule(168, 256, 344, 256, 38), color: hex(0xf2f7f4) },
+    { test: rotated(capsule(256, 206, 256, 306, 28), 45), color: hex(0xf2f7f4) },
+    { test: rotated(capsule(256, 206, 256, 306, 28), 135), color: hex(0xf2f7f4) },
+  ] },
+  // E — prism-spark: full-bleed emerald gradient, white eight-point spark.
+  E: { name: "prism-spark", layers: [
+    { test: roundedRect(115), color: linear(0, 0, 512, 512, hex(0x1fc98a), hex(0x0e9a68)) },
+    { test: capsule(256, 152, 256, 360, 36), color: hex(0xf7fbf9) },
+    { test: capsule(152, 256, 360, 256, 36), color: hex(0xf7fbf9) },
+    { test: rotated(capsule(256, 196, 256, 316, 30), 45), color: hex(0xf7fbf9) },
+    { test: rotated(capsule(256, 196, 256, 316, 30), 135), color: hex(0xf7fbf9) },
+    { test: disk(256, 256, 34), color: hex(0x0d5c3f) },
+  ] },
+  // F — terminal-chev: vibrant vertical gradient, white prompt glyph.
+  F: { name: "terminal-chev", layers: [
+    { test: roundedRect(115), color: linear(0, 0, 0, 512, hex(0x19cf8e), hex(0x0a7d54)) },
+    { test: capsule(198, 186, 266, 254, 46), color: hex(0xf7fbf9) },
+    { test: capsule(266, 254, 198, 322, 46), color: hex(0xf7fbf9) },
+    { test: capsule(288, 322, 360, 322, 46), color: hex(0xf7fbf9) },
+  ] },
+  // G — orbit-signal: dark squircle, three quarter-signal arcs + beacon dot.
+  G: { name: "orbit-signal", layers: [
+    { test: roundedRect(115), color: hex(0x0d1017) },
+    { test: arcStroke(178, 334, 196, -90, -2, 48), color: hex(0x2ee6a0) },
+    { test: arcStroke(178, 334, 124, -90, -2, 48), color: hex(0x2dd4bf) },
+    { test: arcStroke(178, 334, 52, -90, -2, 44), color: hex(0x14a396) },
+    { test: disk(178, 334, 26), color: hex(0xf2f7f4) },
+  ] },
+  // H — monogram-c: dark squircle, gradient "C" ring with beacon in the opening.
+  H: { name: "monogram-c", layers: [
+    { test: roundedRect(115), color: hex(0x0e1118) },
+    { test: arcStroke(256, 256, 168, 48, 312, 62), color: linear(256, 88, 256, 424, hex(0x3ecf8e), hex(0x14a396)) },
+    { test: disk(378, 256, 40), color: hex(0x2ee6a0) },
+  ] },
 };
 
 function renderMaster(layers) {
@@ -93,7 +149,7 @@ function renderMaster(layers) {
     for (let px = 0; px < MASTER; px++) {
       const x = (px + 0.5) / S;
       let color = null;
-      for (const layer of layers) if (layer.test(x, y)) color = layer.color;
+      for (const layer of layers) if (layer.test(x, y)) color = typeof layer.color === "function" ? layer.color(x, y) : layer.color;
       const i = (py * MASTER + px) * 4;
       if (color) { data[i] = color[0]; data[i + 1] = color[1]; data[i + 2] = color[2]; data[i + 3] = 255; }
     }
@@ -162,8 +218,8 @@ if (previewOnly) {
     all[key] = set;
     console.log(`design ${key} (${design.name}): wrote 16/32/48/128/512`);
   }
-  previewSheet([all.A, all.B, all.C], path.join(out, "preview-sheet.png"));
-  console.log("preview sheet:", path.join(out, "preview-sheet.png"));
+  previewSheet(Object.values(all), path.join(out, "preview-sheet.png"));
+  console.log("preview sheet:", path.join(out, "preview-sheet.png"), `(${Object.keys(all).length} designs)`);
 } else {
   const key = (designArg >= 0 ? args[designArg + 1] : "A").toUpperCase();
   const design = DESIGNS[key];

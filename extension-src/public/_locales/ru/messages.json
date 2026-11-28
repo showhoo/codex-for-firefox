@@ -1597,5 +1597,14 @@
   },
   "settingsStatusUnavailable": {
     "message": "Не удалось загрузить некоторые настройки."
+  },
+  "language": {
+    "message": "Язык"
+  },
+  "languageAuto": {
+    "message": "Автоматически (язык браузера)"
+  },
+  "languageAutoOption": {
+    "message": "Авто"
   }
 }

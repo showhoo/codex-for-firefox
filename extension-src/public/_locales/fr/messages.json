@@ -1597,5 +1597,14 @@
   },
   "settingsStatusUnavailable": {
     "message": "Certains réglages n’ont pas pu être chargés."
+  },
+  "language": {
+    "message": "Langue"
+  },
+  "languageAuto": {
+    "message": "Automatique (langue du navigateur)"
+  },
+  "languageAutoOption": {
+    "message": "Automatique"
   }
 }

@@ -4,6 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 import { readJsonIfPresent } from "../../src/shared/node-files.ts";
 import { record } from "../../src/shared/values.ts";
+import { PRODUCT } from "../../src/shared/product.ts";
 import { localModelCatalog,mergeModelCatalog,type VisualModel } from "./model-catalog.ts";
 
 const visualInputSchema = z.object({ force: z.boolean().optional(), modelId: z.string().optional(), labels: z.array(z.string()).max(80).optional(), threshold: z.number().optional(), maxResults: z.number().optional(), mimeType: z.string().optional(), imageBase64: z.string().max(4_000_000).optional() });
@@ -42,10 +43,10 @@ function appDataDir() {
   const configured = process.env.AGENT_BROWSER_VISUAL_DIR ?? process.env[MODEL_CACHE_ENV];
   if (configured) return path.resolve(configured);
   if (process.platform === "win32" && process.env.LOCALAPPDATA) {
-    return path.join(process.env.LOCALAPPDATA, "OpenCodeBrowser", "visual");
+    return path.join(process.env.LOCALAPPDATA, PRODUCT.runtimeDirectory[0], "visual");
   }
-  if (process.env.XDG_CACHE_HOME) return path.join(process.env.XDG_CACHE_HOME, "opencode-browser", "visual");
-  return path.join(os.homedir(), ".cache", "opencode-browser", "visual");
+  if (process.env.XDG_CACHE_HOME) return path.join(process.env.XDG_CACHE_HOME, PRODUCT.runtimeDirectory[0].toLowerCase(), "visual");
+  return path.join(os.homedir(), ".cache", PRODUCT.runtimeDirectory[0].toLowerCase(), "visual");
 }
 
 export function visualDataDir() {

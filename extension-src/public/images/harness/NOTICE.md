@@ -1,21 +1,65 @@
 # Harness icon notices
 
-These marks identify compatible products and remain trademarks of their owners.
-Their use does not imply endorsement or partnership.
+The icons in this directory identify compatible agent clients. Third-party marks
+remain the property of their respective owners; their use here is referential
+only and does not imply endorsement or partnership.
 
-- Codex icon: OpenAI's Codex app icon, sourced from the unmodified app asset in
+## Third-party icons
+
+### Codex
+- **File:** `codex-light.png`
+- **Source:** OpenAI's Codex app icon, unmodified upstream asset —
   https://github.com/backnotprop/orchestrator/tree/main/assets/providers
-  (see that repository's provider asset provenance). Copyright OpenAI.
-- OpenCode icon: https://github.com/anomalyco/opencode/blob/dev/packages/app/public/favicon-v3.svg
-  Copyright (c) 2025 opencode. MIT License.
-- DeepSeek Harness icon: https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/web/public/favicon.svg
-  Copyright (c) 2026 DeepSeek. MIT License.
-- Claude Code icon: https://github.com/devicons/devicon/tree/master/icons/claudecode
-  Copyright Devicon contributors. MIT License. Claude Code is an Anthropic trademark.
-- Claude Desktop icon: https://github.com/simple-icons/simple-icons/blob/develop/icons/claude.svg
-  CC0-1.0; the Claude mark is an Anthropic trademark.
+  (see that repository's provider asset provenance).
+- **Copyright:** OpenAI.
+- **License:** per upstream provider asset provenance.
 
-MIT License
+### OpenCode
+- **File:** `opencode.svg`
+- **Source:** https://github.com/anomalyco/opencode/blob/dev/packages/app/public/favicon-v3.svg
+- **Copyright:** Copyright (c) 2025 opencode.
+- **License:** MIT.
+
+### DeepSeek Harness
+- **File:** `deepseek.svg`
+- **Source:** https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/web/public/favicon.svg
+- **Copyright:** Copyright (c) 2026 DeepSeek.
+- **License:** MIT.
+
+### Claude Code
+- **File:** `claude-code.svg`
+- **Source:** https://github.com/devicons/devicon/tree/master/icons/claudecode
+- **Copyright:** Devicon contributors.
+- **License:** MIT. "Claude Code" is an Anthropic trademark.
+
+### Claude Desktop
+- **File:** `claude-desktop.svg`
+- **Source:** https://github.com/simple-icons/simple-icons/blob/develop/icons/claude.svg
+- **License:** CC0-1.0. The "Claude" mark is an Anthropic trademark.
+
+## Project-created icons
+
+The following are original neutral placeholder graphics created for this project.
+They contain no third-party logos. The product names are trademarks of their
+respective owners and are used only to identify compatibility; replace these
+placeholders with authorized marks before any public distribution.
+
+### Qoder
+- **File:** `qoder.svg`
+- **Source:** original neutral placeholder graphic created for this project (no third-party logo).
+- **Trademark:** "Qoder" is a trademark of its owner; the name identifies compatibility only.
+
+### WorkBuddy
+- **File:** `workbuddy.svg`
+- **Source:** original neutral placeholder graphic created for this project (no third-party logo).
+- **Trademark:** "WorkBuddy" is a trademark of its owner; the name identifies compatibility only.
+
+### ZCode
+- **File:** `zcode.svg`
+- **Source:** original neutral placeholder graphic created for this project (no third-party logo).
+- **Trademark:** "ZCode" is a trademark of its owner; the name identifies compatibility only.
+
+## MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

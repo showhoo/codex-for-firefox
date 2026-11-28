@@ -41,7 +41,7 @@ const launcher = path.join(fixture, process.platform === 'win32' ? 'native.cmd' 
 const variables = ['CODEX_FIREFOX_PROFILE_REGISTRY_DIR', 'CODEX_FIREFOX_RUNTIME_DIR', 'CODEX_FIREFOX_MEMORY_DIR', 'AGENT_BROWSER_PROVIDER_DIR', 'CODEX_FIREFOX_SEMANTIC_DIR'];
 fs.writeFileSync(launcher, process.platform === 'win32' ? '@echo off\r\n' + variables.map(k => 'set "' + k + '=' + env[k] + '"').join('\r\n') + '\r\n"' + hostNode + '" "' + path.join(root, 'native-host/dist/runtime.js') + '"\r\n' : '#!/bin/sh\n' + variables.map(k => 'export ' + k + '=' + JSON.stringify(env[k])).join('\n') + '\nexec ' + JSON.stringify(hostNode) + ' ' + JSON.stringify(path.join(root, 'native-host/dist/runtime.js')) + '\n', { mode: 0o700 });
 const manifest = path.join(fixture, 'native.json');
-fs.writeFileSync(manifest, JSON.stringify({ name: host, description: 'Disposable extension verification host', path: launcher, type: 'stdio', allowed_extensions: ['codex-browser-plugin@showhoo.com'] }));
+fs.writeFileSync(manifest, JSON.stringify({ name: host, description: 'Disposable extension verification host', path: launcher, type: 'stdio', allowed_extensions: ['codex-for-firefox@showhoo.com'] }));
 let nativeKey, nativeFile, child, agent, profileId;
 const server = http.createServer((req, res) => {
   if (req.url === '/frame') { res.setHeader('Content-Type', 'text/html'); res.end('<p>Frame fixture</p><button id="frame-choice" onclick="document.querySelector(\'#frame-result\').textContent=event.isTrusted?\'Trusted frame\':\'Synthetic frame\'">Frame choose</button><input id="frame-name"><button id="frame-prompt" onclick="prompt(123)">Frame prompt</button><p id="frame-result">Ready</p><iframe src="/leaf"></iframe>'); return; }

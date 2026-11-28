@@ -99,10 +99,11 @@ const RUNTIME_DIR_ENV = PRODUCT.runtimeEnvironment;
 export function runtimeDir() {
   const configured = process.env[RUNTIME_DIR_ENV];
   if (configured) return path.resolve(configured);
-  if (process.platform === "win32") {
-    return path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "OpenCode", "browser");
-  }
-  return path.join(os.homedir(), ".config", "opencode", "browser");
+  // Single source of truth: derive from PRODUCT.runtimeDirectory so the CLI,
+  // the control plane and the native host can never drift apart.
+  return process.platform === "win32"
+    ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), ...PRODUCT.runtimeDirectory)
+    : path.join(os.homedir(), ".config", ...PRODUCT.runtimeDirectory.map(value => value.toLowerCase()));
 }
 
 function detectExtensionIds(browser: string): string[] {
@@ -152,7 +153,7 @@ function writeManifest({ browser, extensionIds, hostPath, targetDir }: { browser
   const manifestPath = manifestPathForBrowser(browser, targetDir);
   const manifest = {
     name: HOST_NAME,
-    description: "OpenCode browser native messaging host",
+    description: "Codex for Firefox browser native messaging host",
     path: hostPath,
     type: "stdio",
     ...(BROWSERS[browser]?.engine === "gecko" ? { allowed_extensions: [FIREFOX_EXTENSION_ID] } : { allowed_origins: extensionIds.map((extensionId: string) => `chrome-extension://${extensionId}/`) }),

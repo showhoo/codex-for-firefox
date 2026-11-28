@@ -12,5 +12,8 @@ export function harnessConfigPath(client: HarnessId, home = os.homedir()) {
   if (client === "claude-code") return path.join(process.env.CLAUDE_CONFIG_DIR ?? home, ".claude.json");
   if (client === "claude-desktop") return path.join(process.platform === "win32" ? process.env.APPDATA ?? path.join(home, "AppData", "Roaming") : path.join(home, "Library", "Application Support"), "Claude", "claude_desktop_config.json");
   if (client === "codex") return path.join(process.env.CODEX_HOME ?? path.join(home, ".codex"), "config.toml");
+  if (client === "qoder") return path.join(process.env.QODER_CONFIG_DIR ?? path.join(home, ".qoder"), "mcp.json");
+  if (client === "workbuddy") return path.join(home, ".workbuddy", "mcp.json");
+  if (client === "zcode") return path.join(process.env.ZCODE_CONFIG_DIR ?? path.join(home, ".zcode", "cli"), "config.json");
   return path.join(process.env.XDG_CONFIG_HOME ?? path.join(home, ".config"), "opencode", "opencode.json");
 }

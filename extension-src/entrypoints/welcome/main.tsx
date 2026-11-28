@@ -1,7 +1,7 @@
 import { useEffect,useState } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
-import { setDocumentLanguage,t } from "../../i18n";
+import { applyLanguageOverride,t } from "../../i18n";
 import "./welcome.css";
 
 const setupCommand = "npx -y codex-for-firefox@latest setup --all";
@@ -74,6 +74,8 @@ function Welcome() {
   </main>;
 }
 
-setDocumentLanguage();
-document.title = `${t("connectAgent")} · Codex for Firefox`;
-createRoot(document.getElementById("root")!).render(<Welcome />);
+// Honor the stored language override before the first render, like the popup does.
+void applyLanguageOverride().then(() => {
+  document.title = `${t("connectAgent")} · Codex for Firefox`;
+  createRoot(document.getElementById("root")!).render(<Welcome />);
+});

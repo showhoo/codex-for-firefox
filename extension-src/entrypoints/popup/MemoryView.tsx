@@ -2,7 +2,7 @@ import { useCallback,useEffect,useMemo,useRef,useState,type RefObject } from "re
 import { useMemoryStatus } from "./memoryStatusStore";
 import { t } from "../../i18n";
 import { errorMessage,formatBytes,MB,memoryCall,type MemoryStatus } from "./api";
-import Icon from "./Icon";
+import Icon, { RowGlyph } from "./Icon";
 
 const EMPTY_COUNTS: MemoryStatus["counts"] = {
   signatures: 0,
@@ -194,7 +194,7 @@ export default function MemoryView({ view = "overview", onView, viewButtonRef, o
   if (view === "summary") return <section className="home-memory"><div className="section-heading"><h2>{t("activityMemory")}</h2><button ref={viewButtonRef} className="text-button" type="button" onClick={onView}>{t("viewActivity")}</button></div><p>{!available || loadError ? t("historyUnavailable") : !status ? t("memoryChecking") : v2Actions ? t("memoryCounts", [String(v2Actions), String(v2Chains)]) : t("noSavedActions")}</p></section>;
   if (view === "toggle") return <section className="setting-row memory-toggle-row"><div><h2>{t("actionMemory")}</h2><small>{t("saveActionsLocally")}</small></div><button id="memory-enabled" type="button" role="switch" aria-checked={enabled} aria-label={t("actionMemory")} className={`switch${enabled ? " on" : ""}`} disabled={!status || memoryBusy} onClick={() => void runMemoryAction(enabled ? "memory.disable" : "memory.enable", t(enabled ? "memoryDisabled" : "memoryEnabled"))}><span /></button>{(loadError || memoryFeedback) && <p role="status">{loadError ? t("memoryUnavailable") : memoryFeedback}</p>}</section>;
 
-  if (view === "storage-summary") return <button className="setting-row" type="button" onClick={onView}><span><strong>{t("storageCleanup")}</strong><small>{loadError ? t("memoryUnavailable") : status ? t("storageSummary", [formatBytes(quotaBytes), String(status.purge_days)]) : t("memoryChecking")}</small></span><Icon name="chevron-right" /></button>;
+  if (view === "storage-summary") return <button className="setting-row" type="button" onClick={onView}><span className="setting-row-main"><RowGlyph name="archive" /><span className="setting-row-copy"><strong>{t("storageCleanup")}</strong><small>{loadError ? t("memoryUnavailable") : status ? t("storageSummary", [formatBytes(quotaBytes), String(status.purge_days)]) : t("memoryChecking")}</small></span></span><Icon name="chevron-right" /></button>;
 
   return (
     <section id="view-memory" className="view">

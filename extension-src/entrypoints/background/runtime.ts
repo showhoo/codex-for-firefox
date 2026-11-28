@@ -355,7 +355,7 @@ async function ensureSessionGroup(id: string, tabId: number) {
     }
     const groupId = await chrome.tabs.group({ tabIds: [tabId] });
     session.groupId = groupId;
-    await chrome.tabGroups.update(groupId, { title: session.name ?? "OpenCode", color: SESSION_GROUP_COLOR }).catch(() => { });
+    await chrome.tabGroups.update(groupId, { title: session.name ?? "Codex for Firefox", color: SESSION_GROUP_COLOR }).catch(() => { });
     await persistSessions().catch(() => { });
     return groupId;
 }

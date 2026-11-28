@@ -55,7 +55,7 @@ export function detectHarnesses(home = os.homedir(), { versions = true } = {}): 
         }
       }
     }
-    const config = fs.existsSync(filePath), installed = supported && !!(binary || guiInstalled);
+    const config = fs.existsSync(filePath), installed = supported && !!(binary || guiInstalled || (definition.configOnly && config));
     return { id, label: definition.label, configPath: filePath, supported, installed, detected: Boolean(installed || config),
       version: versions || /\.(cmd|ps1)$/i.test(binary ?? "") ? harnessVersion(binary) : null, executable: binary, restart: id === "claude-desktop" ? "desktop" as const : "terminal" as const,
       managed: config && managedConfiguration(fs.readFileSync(filePath, "utf8"), id, path.join(runtimeDir(), "plugin.mjs")) };

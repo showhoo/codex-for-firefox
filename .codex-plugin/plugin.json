@@ -1,6 +1,6 @@
 {
   "name": "codex-browser-plugin",
-  "version": "2.0.5",
+  "version": "0.9.0",
   "description": "Automate Firefox through named profiles with four compact browser tools.",
   "author": {
     "name": "Codex for Firefox contributors",
@@ -11,7 +11,7 @@
   "license": "MIT",
   "keywords": [
     "browser",
-    "chromium",
+    "codex",
     "firefox",
     "mcp"
   ],
@@ -19,10 +19,10 @@
   "mcpServers": "./.mcp.json",
   "requires_local_executor": true,
   "interface": {
-    "displayName": "OpenCode Browser Plugin",
-    "shortDescription": "Browse Chromium and Firefox with named profiles",
-    "longDescription": "Control local Chromium and Firefox browsers through the shared MCP runtime. Includes the browser workflow skill, named profile selection, session ownership, and approval handling.",
-    "developerName": "Quindart",
+    "displayName": "Codex for Firefox Browser",
+    "shortDescription": "Browse Firefox with named profiles",
+    "longDescription": "Control your local Firefox browser through the shared MCP runtime. Includes the browser workflow skill, named profile selection, session ownership, and approval handling.",
+    "developerName": "ISOT.SI",
     "category": "Developer Tools",
     "capabilities": [
       "Read",
@@ -33,7 +33,7 @@
     "termsOfServiceURL": "https://github.com/showhoo/codex-for-firefox/blob/master/LICENSE",
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg",
-    "brandColor": "#2563EB",
+    "brandColor": "#0C9D5C",
     "screenshots": []
   }
 }

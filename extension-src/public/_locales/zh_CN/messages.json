@@ -1597,5 +1597,14 @@
   },
   "settingsStatusUnavailable": {
     "message": "部分设置无法加载。"
+  },
+  "language": {
+    "message": "界面语言"
+  },
+  "languageAuto": {
+    "message": "自动（跟随浏览器语言）"
+  },
+  "languageAutoOption": {
+    "message": "自动"
   }
 }

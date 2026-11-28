@@ -1597,5 +1597,14 @@
   },
   "settingsStatusUnavailable": {
     "message": "Some settings could not be loaded."
+  },
+  "language": {
+    "message": "Language"
+  },
+  "languageAuto": {
+    "message": "Automatic (browser language)"
+  },
+  "languageAutoOption": {
+    "message": "Automatic"
   }
 }

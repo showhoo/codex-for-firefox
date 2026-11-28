@@ -16,6 +16,6 @@ export async function groupReviewTabs(session: ExtensionSession, tabIds: number[
       if (members.every(tab => tab.id !== undefined && reviewIds.has(tab.id))) groupId = existing.id;
     }
     const reviewGroupId = await chrome.tabs.group({ tabIds: [first, ...rest], ...(groupId === undefined ? { createProperties: { windowId } } : { groupId }) });
-    await chrome.tabGroups.update(reviewGroupId, { title: session.name ?? "OpenCode", color: "blue" });
+    await chrome.tabGroups.update(reviewGroupId, { title: session.name ?? "Codex for Firefox", color: "blue" });
   }
 }

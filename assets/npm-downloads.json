@@ -1,61 +1,13 @@
 {
-  "granularity": "week",
+  "granularity": "day",
   "series": [
     {
-      "date": "2026-08-10",
-      "downloads": 569
+      "date": "2026-11-28",
+      "downloads": 317
     },
     {
-      "date": "2026-08-17",
-      "downloads": 232
-    },
-    {
-      "date": "2026-08-24",
-      "downloads": 1034
-    },
-    {
-      "date": "2026-08-31",
-      "downloads": 214
-    },
-    {
-      "date": "2026-09-07",
-      "downloads": 108
-    },
-    {
-      "date": "2026-09-14",
-      "downloads": 106
-    },
-    {
-      "date": "2026-09-21",
-      "downloads": 101
-    },
-    {
-      "date": "2026-09-28",
-      "downloads": 449
-    },
-    {
-      "date": "2026-10-05",
-      "downloads": 502
-    },
-    {
-      "date": "2026-10-12",
-      "downloads": 136
-    },
-    {
-      "date": "2026-10-19",
-      "downloads": 341
-    },
-    {
-      "date": "2026-10-26",
-      "downloads": 1223
-    },
-    {
-      "date": "2026-11-02",
-      "downloads": 1092
-    },
-    {
-      "date": "2026-11-09",
-      "downloads": 489
+      "date": "2026-11-29",
+      "downloads": 32
     }
   ]
 }

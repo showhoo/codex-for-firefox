@@ -2,7 +2,7 @@
 
 > Ce fichier est la version française. Autres langues : [English](README.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [中文（简体）](README.zh-CN.md)
 
-> Site officiel : [**isot.si**](https://isot.si)
+> Site officiel : [**tiwa.si**](https://tiwa.si/)
 
 Connectez vos agents de programmation IA — Codex, OpenCode, Claude Code, Qoder, WorkBuddy, ZCode ou tout client MCP — à **votre vrai Firefox** : vos sessions connectées, vos onglets. L'agent peut rechercher dans les pages, naviguer, remplir des formulaires, utiliser le clavier, prendre des captures d'écran et réutiliser des opérations répétitives grâce à la mémoire d'actions locale.
 
@@ -105,8 +105,18 @@ Bugs et questions : [Issues](https://github.com/showhoo/codex-for-firefox/issues
 
 ## Licence et attributions
 
-Copyright (c) 2026 ISOT.SI (Codex for Firefox). Ce fork conserve et respecte le copyright amont de `opencode-chromium` de Quindart (MIT). Les icônes clients de `extension-src/public/images/harness/` servent uniquement à identifier des produits tiers compatibles et demeurent la propriété de leurs détenteurs respectifs (voir [NOTICE](extension-src/public/images/harness/NOTICE.md)).
+Copyright (c) 2026 [Tiwa Labs (tiwa.si)](https://tiwa.si/) (Codex for Firefox). Ce fork conserve et respecte le copyright amont de `opencode-chromium` de Quindart (MIT). Les icônes clients de `extension-src/public/images/harness/` servent uniquement à identifier des produits tiers compatibles et demeurent la propriété de leurs détenteurs respectifs (voir [NOTICE](extension-src/public/images/harness/NOTICE.md)).
 
 ## Soutien
 
 Ce projet est soutenu par [chuangwit.com](https://www.chuangwit.com/) (河南创为铁路器材有限公司 — Henan Chuangwei Railway Equipment Co., Ltd.). Pour les équipements de caténaire ferroviaire, les sectionneurs, les interrupteurs et d'autres produits ou services, consultez le site officiel.
+
+<p>
+  <a href="https://tiwa.si/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://tiwa.si/assets/brand/badge-maintained-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://tiwa.si/assets/brand/badge-maintained-light.svg">
+      <img alt="Maintained by tiwa.si" src="https://tiwa.si/assets/brand/badge-maintained-dark.svg" height="28">
+    </picture>
+  </a>
+</p>

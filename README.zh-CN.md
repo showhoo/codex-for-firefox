@@ -2,7 +2,7 @@
 
 > 本文件为中文副文档。其他语言：[English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md)
 
-> 官网：[**isot.si**](https://isot.si)
+> 官网：[**tiwa.si**](https://tiwa.si/)
 
 把 AI 编程代理（Codex、OpenCode、Claude Code、Qoder、WorkBuddy、ZCode 或任意 MCP 客户端）接入**你真实的 Firefox**：你的登录态、你的标签页。代理可以搜索页面、导航、填表单、键盘操作、截图，并可用本地动作记忆复用重复操作。
 
@@ -105,8 +105,18 @@ bun test                           # 全套测试
 
 ## 许可与署名
 
-ISOT.SI codex-firefox 版权所有（Copyright (c) 2026 ISOT.SI）。本 fork 保留并尊重上游 Quindart `opencode-chromium`（MIT）的版权。`extension-src/public/images/harness/` 内的客户端图标仅用于标识兼容的第三方产品，商标归各自所有者（见 [NOTICE](extension-src/public/images/harness/NOTICE.md)）。
+Tiwa Labs (tiwa.si) codex-firefox 版权所有（Copyright (c) 2026 [Tiwa Labs (tiwa.si)](https://tiwa.si/)）。本 fork 保留并尊重上游 Quindart `opencode-chromium`（MIT）的版权。`extension-src/public/images/harness/` 内的客户端图标仅用于标识兼容的第三方产品，商标归各自所有者（见 [NOTICE](extension-src/public/images/harness/NOTICE.md)）。
 
 ## 赞助
 
 本项目由 [chuangwit.com](https://www.chuangwit.com/)（河南创为铁路器材有限公司）赞助支持。如需铁路接触网器材、分段绝缘器与隔离开关等产品与服务，欢迎访问官网了解。
+
+<p>
+  <a href="https://tiwa.si/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://tiwa.si/assets/brand/badge-maintained-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://tiwa.si/assets/brand/badge-maintained-light.svg">
+      <img alt="Maintained by tiwa.si" src="https://tiwa.si/assets/brand/badge-maintained-dark.svg" height="28">
+    </picture>
+  </a>
+</p>

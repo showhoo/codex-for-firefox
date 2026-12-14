@@ -42,11 +42,13 @@ export default defineConfig({
       "48": "images/icon48.png",
       "128": "images/icon128.png",
     },
-    web_accessible_resources: [
-      {
-        matches: ["<all_urls>"],
-        resources: ["popup.html"],
-      },
-    ],
+    ...(firefox ? {} : {
+      web_accessible_resources: [
+        {
+          matches: ["<all_urls>"],
+          resources: ["popup.html"],
+        },
+      ],
+    }),
   },
 });

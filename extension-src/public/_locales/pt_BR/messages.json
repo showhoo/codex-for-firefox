@@ -324,7 +324,7 @@
     "message": "Pesquise páginas, preencha formulários e confira seu trabalho no navegador que você já usa. Comece com um comando de configuração."
   },
   "welcomeFirefox": {
-    "message": "Cliques confiáveis, digitação e diálogos exigem o Firefox Remote Agent. Ative-o em uma porta local e conecte o perfil de navegador correspondente. O complemento sozinho não oferece esse controle."
+    "message": "Cliques confiáveis, digitação e diálogos usam o Firefox Remote Agent. A instalação cria um inicializador, detecta a porta automaticamente e permite reiniciar o Firefox em um clique no painel."
   },
   "welcomeOverview": {
     "message": "Visão geral verifica o ambiente local. Em Perfis, você pode nomear este navegador, por exemplo, “trabalho” ou “pessoal”."
@@ -1606,5 +1606,53 @@
   },
   "languageAutoOption": {
     "message": "Automático"
+  },
+  "firefoxPermTitle": {
+    "message": "Permissão de acesso a sites necessária"
+  },
+  "firefoxPermBody": {
+    "message": "Permita o acesso a todos os sites para que o agente possa inspecionar e automatizar guias."
+  },
+  "firefoxPermGrant": {
+    "message": "Conceder acesso"
+  },
+  "firefoxPermGranted": {
+    "message": "Acesso aos sites ativado."
+  },
+  "firefoxPermDenied": {
+    "message": "Permissão recusada. Você pode ativá-la no gerenciador de extensões."
+  },
+  "firefoxBidiTitle": {
+    "message": "Depuração remota do Firefox inativa"
+  },
+  "firefoxBidiBody": {
+    "message": "Inicie o Firefox pelo atalho do Codex ou reinicie uma vez para ativar a automação."
+  },
+  "firefoxBidiRestart": {
+    "message": "Reiniciar Firefox e ativar"
+  },
+  "firefoxBidiRestarting": {
+    "message": "Reiniciando Firefox…"
+  },
+  "firefoxBidiRestarted": {
+    "message": "Reiniciando o Firefox com depuração remota ativada…"
+  },
+  "firefoxBidiFailed": {
+    "message": "Não foi possível reiniciar o Firefox automaticamente. Execute codex-for-firefox firefox launch."
+  },
+  "oneClickInstall": {
+    "message": "Baixar script de instalação"
+  },
+  "oneClickInstallHint": {
+    "message": "Sem digitar no terminal: baixe e execute para registrar a ponte local, conectar seus agentes e ativar o Firefox."
+  },
+  "installerDownloadedWin": {
+    "message": "$1 baixado. Clique nele em Downloads do Firefox para concluir a instalação automaticamente."
+  },
+  "installerDownloadedUnix": {
+    "message": "$1 baixado. Execute-o (Linux: sh $1) para concluir a configuração automaticamente."
+  },
+  "installerDownloadFailed": {
+    "message": "Não foi possível baixar o script. Copie o comando e execute no terminal."
   }
 }

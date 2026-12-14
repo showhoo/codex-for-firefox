@@ -324,7 +324,7 @@
     "message": "在您常用的浏览器中搜索页面、填写表单并检查操作。运行一条命令即可开始设置。"
   },
   "welcomeFirefox": {
-    "message": "可信点击、输入和对话框需要 Firefox Remote Agent。请在环回端口上启用它，然后连接对应的浏览器配置文件。仅靠扩展无法提供此控制。"
+    "message": "可信点击、输入与对话框依赖 Firefox Remote Agent。安装时会自动创建自动化启动器、自动发现端口，也可直接在扩展弹窗中一键重启启用。"
   },
   "welcomeOverview": {
     "message": "“概览”检查本地运行时。“配置文件”可为此浏览器命名，例如“工作”或“个人”。"
@@ -1606,5 +1606,53 @@
   },
   "languageAutoOption": {
     "message": "自动"
+  },
+  "firefoxPermTitle": {
+    "message": "需要网站访问权限"
+  },
+  "firefoxPermBody": {
+    "message": "请允许访问所有网站的数据，以便智能体读取并操作当前标签页。"
+  },
+  "firefoxPermGrant": {
+    "message": "一键开启网站权限"
+  },
+  "firefoxPermGranted": {
+    "message": "网站访问权限已开启。"
+  },
+  "firefoxPermDenied": {
+    "message": "权限未授予，可在附加组件管理中手动开启。"
+  },
+  "firefoxBidiTitle": {
+    "message": "Firefox 远程调试未开启"
+  },
+  "firefoxBidiBody": {
+    "message": "请使用 Codex 启动器启动 Firefox，或点击下方按钮重启一次以开启自动化控制。"
+  },
+  "firefoxBidiRestart": {
+    "message": "重启 Firefox 并启用"
+  },
+  "firefoxBidiRestarting": {
+    "message": "正在重启 Firefox…"
+  },
+  "firefoxBidiRestarted": {
+    "message": "正在以远程调试模式重启 Firefox…"
+  },
+  "firefoxBidiFailed": {
+    "message": "无法自动重启 Firefox，请运行 codex-for-firefox firefox launch。"
+  },
+  "oneClickInstall": {
+    "message": "下载一键安装脚本"
+  },
+  "oneClickInstallHint": {
+    "message": "免敲终端命令：下载后直接点击运行，自动注册本地桥接、连接已安装的 AI 客户端并重启启用 Firefox 自动化。"
+  },
+  "installerDownloadedWin": {
+    "message": "已下载 $1，在 Firefox 右上角下载列表点击即可自动完成全部设置。"
+  },
+  "installerDownloadedUnix": {
+    "message": "已下载 $1（macOS 可双击或终端执行，Linux 请运行 sh $1），运行即可自动完成设置。"
+  },
+  "installerDownloadFailed": {
+    "message": "脚本生成失败，请改用「复制命令」并在终端运行。"
   }
 }

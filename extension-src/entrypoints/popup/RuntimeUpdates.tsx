@@ -8,17 +8,17 @@ import RuntimeSetup from "./RuntimeSetup";
 type Component = { component: string; version: string | null; state: string; label?: string };
 type Updates = { supported: boolean; controllerSupported?: boolean; enabled: boolean; state?: string; targetVersion?: string; installedVersion?: string; stagedVersion?: string; loadedVersions?: string[]; blockerCount?: number; reason?: string;
   desired?: { version: string }; fallback?: { version: string } | null; staged?: { version: string } | null; components?: Component[] };
-const labels: Record<string, string> = {
-  waiting: t("runtimeScheduled"),
-  downloading: t("runtimeDownloading"),
-  staged: t("runtimeStaged"),
-  activating: t("runtimeActivating"),
-  reconnect_required: t("runtimeReconnectRequired"),
-  ready: t("runtimeInstalled"),
-  retry: t("runtimeDeferred"),
-  draining: t("runtimeDraining"),
-  approval_required: t("runtimeApprovalRequired"),
-  bridge_required: t("bridgeRequired"),
+const labelKeys: Record<string, string> = {
+  waiting: "runtimeScheduled",
+  downloading: "runtimeDownloading",
+  staged: "runtimeStaged",
+  activating: "runtimeActivating",
+  reconnect_required: "runtimeReconnectRequired",
+  ready: "runtimeInstalled",
+  retry: "runtimeDeferred",
+  draining: "runtimeDraining",
+  approval_required: "runtimeApprovalRequired",
+  bridge_required: "bridgeRequired",
 };
 export default function RuntimeUpdates() {
   const local = useLocalAction();
@@ -66,7 +66,7 @@ export default function RuntimeUpdates() {
     {needsSetup ? <RuntimeSetup /> : <button type="button" className="button button-primary" disabled={busy || local.working || updates?.supported === false} onClick={() => void install()}>{t(local.working ? "actionUpdating" : "checkInstallUpdates")}</button>}
     {local.feedback && <p role="status" className={"action-feedback " + (local.error || local.action?.state === "failed" ? "is-error" : local.action?.state === "waiting" ? "is-waiting" : "")}>{local.feedback}</p>}
     <label className="checkbox-row"><input type="checkbox" checked={updates?.enabled ?? false} disabled={busy || !updates?.supported} onChange={event => void configure(event.target.checked)} /><span>{t("keepUpdated")}<small className="help-note">{t("runtimeUpdateHelp")}</small></span></label>
-    {!needsSetup && <p className="help-note">{updates?.supported ? !updates.enabled ? t("updatesOff") : labels[updates.state ?? ""] ?? t("updateChecks") : updates?.reason ?? t("updateOnce")}</p>}
+    {!needsSetup && <p className="help-note">{updates?.supported ? !updates.enabled ? t("updatesOff") : t(labelKeys[updates.state ?? ""] ?? "updateChecks") : updates?.reason ?? t("updateOnce")}</p>}
     <p role="status" className="feedback">{message}</p>
     {!needsSetup && updates?.reason && <p className="help-note">{updates.reason}</p>}
     {updates?.supported && <p className="help-note">{t("runtimeVersions", [desiredVersion, activeVersions.join(", ") || t("noWorkers")])}{(updates.staged?.version ?? updates.stagedVersion) ? " " + t("runtimeDownloaded", updates.staged?.version ?? updates.stagedVersion ?? "") : ""}{updates.blockerCount ? " " + t("runtimeWaiting", String(updates.blockerCount)) : ""}</p>}

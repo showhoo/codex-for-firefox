@@ -139,7 +139,7 @@ export default function ProviderSettings() {
       <p className={`provider-feedback${error ? " provider-feedback-error" : test?.ok ? " provider-feedback-ok" : ""}`} role="status" aria-live="polite">
         {message || (!loaded ? t("loadingSettings") : settings.ready ? t("decisionEnabled") : enabled ? t("saveTestEnable") : t("localSearchActive"))}
         {test?.elapsedMs !== undefined && <span className="provider-timing">{test.authMs !== undefined ? `${t("keyCheck", String(Math.round(test.authMs)))} ` : ""}{t("decision")} {Math.round(test.elapsedMs)} ms
-          {test.usage ? ` · ${t("inputTokens", String(test.usage.input_tokens))}${test.usage.cost !== undefined ? ` · $${test.usage.cost.toFixed(6)}` : ""}` : ""}</span>}
+          {test.usage ? <span> {t("inputTokens", String(test.usage.input_tokens))}{test.usage.cost !== undefined ? ` ($${test.usage.cost.toFixed(6)})` : ""}</span> : ""}</span>}
       </p>
       <button className="provider-save" type="submit" form="provider-form" disabled={!loaded || busy}>{t(busy ? "testing" : enabled ? "saveTest" : "saveSettings")}</button>
     </div>, footer)}

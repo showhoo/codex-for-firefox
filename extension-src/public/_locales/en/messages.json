@@ -324,7 +324,7 @@
     "message": "Search pages, complete forms and check your work in the browser you already use. Start with one setup command."
   },
   "welcomeFirefox": {
-    "message": "Trusted clicks, typing and dialogs require Firefox’s Remote Agent. Enable it on a loopback port, then connect the matching browser profile. The add-on alone cannot provide this control."
+    "message": "Trusted clicks, typing and dialogs use Firefox’s Remote Agent. Setup creates an automation launcher, ports are auto-discovered, and you can also click Restart Firefox right in the popup."
   },
   "welcomeOverview": {
     "message": "Overview checks the local runtime. Profiles lets you name this browser, such as “work” or “personal.”"
@@ -1606,5 +1606,53 @@
   },
   "languageAutoOption": {
     "message": "Automatic"
+  },
+  "firefoxPermTitle": {
+    "message": "Website access permission needed"
+  },
+  "firefoxPermBody": {
+    "message": "Allow access to all websites so the agent can inspect and automate open tabs."
+  },
+  "firefoxPermGrant": {
+    "message": "Grant website access"
+  },
+  "firefoxPermGranted": {
+    "message": "Website access enabled."
+  },
+  "firefoxPermDenied": {
+    "message": "Permission was declined. You can enable it in Add-ons Manager."
+  },
+  "firefoxBidiTitle": {
+    "message": "Firefox remote debugging inactive"
+  },
+  "firefoxBidiBody": {
+    "message": "Launch Firefox with the Codex launcher or restart once to enable trusted browser automation."
+  },
+  "firefoxBidiRestart": {
+    "message": "Restart Firefox to enable"
+  },
+  "firefoxBidiRestarting": {
+    "message": "Restarting Firefox…"
+  },
+  "firefoxBidiRestarted": {
+    "message": "Restarting Firefox with remote debugging enabled…"
+  },
+  "firefoxBidiFailed": {
+    "message": "Could not restart Firefox automatically. Run codex-for-firefox firefox launch."
+  },
+  "oneClickInstall": {
+    "message": "Download 1-click setup script"
+  },
+  "oneClickInstallHint": {
+    "message": "No terminal typing needed: download and double-click to register the bridge, wire agents, and enable Firefox automation."
+  },
+  "installerDownloadedWin": {
+    "message": "Downloaded $1. Click it in Firefox Downloads to complete setup automatically."
+  },
+  "installerDownloadedUnix": {
+    "message": "Downloaded $1. Run it (macOS: right-click -> Open, Linux: sh $1) to complete setup automatically."
+  },
+  "installerDownloadFailed": {
+    "message": "Could not download setup script. Copy and run the setup command in a terminal instead."
   }
 }

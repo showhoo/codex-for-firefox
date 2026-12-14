@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CODEX_MARKETPLACE_UPDATE } from "../cli/codex-marketplace.ts";
 import { packageRoot } from "../cli/config.ts";
+import { installFirefoxShortcut,planFirefoxLauncher } from "../cli/firefox-launcher.ts";
 import { applyRegistryChanges,planNativeHosts,runtimeDir } from "../cli/native-host.ts";
 import { launcherSource } from "../cli/runtime-link.ts";
 import { parseRuntimeActivation,withRuntimeLock } from "../control/state.ts";
@@ -27,6 +28,8 @@ interface SetupEnvironment {
   rows?: Harness[];
   planHosts?: typeof planNativeHosts;
   registerHosts?: typeof applyRegistryChanges;
+  planLauncher?: typeof planFirefoxLauncher;
+  installShortcut?: typeof installFirefoxShortcut;
   restart?: typeof offerRestart;
 }
 
@@ -109,7 +112,19 @@ export async function manageSetup(argv: string[], remove = false, environment: S
   }
   const hosts = !remove ? (environment.planHosts ?? planNativeHosts)(dir) : null;
   if (hosts) changes.push(...hosts.changes);
-  const apply = () => applyTransaction(changes, dryRun, hosts ? () => { if (process.platform !== "win32") fs.chmodSync(hosts.hostPath, 0o755); (environment.registerHosts ?? applyRegistryChanges)(hosts.registry); } : undefined);
+  const launcher = !remove && (environment.planLauncher || !environment.planHosts) ? (environment.planLauncher ?? planFirefoxLauncher)(dir) : null;
+  if (launcher) changes.push(...launcher.changes);
+  const warnings = [...(hosts?.warnings ?? [])];
+  const apply = () => applyTransaction(changes, dryRun, hosts || launcher ? () => {
+    if (hosts) {
+      if (process.platform !== "win32") fs.chmodSync(hosts.hostPath, 0o755);
+      (environment.registerHosts ?? applyRegistryChanges)(hosts.registry);
+    }
+    if (launcher) {
+      const shortcut = (environment.installShortcut ?? installFirefoxShortcut)(launcher);
+      if (shortcut?.warning) warnings.push(shortcut.warning);
+    }
+  } : undefined);
   const result = dryRun ? apply() : await withRuntimeLock(dir, apply);
   const restarts = dryRun ? [] : await (environment.restart ?? offerRestart)(selected, argv.includes("--restart"), !argv.includes("--json"));
   const marketplace = !dryRun && !remove && nativePlugins.includes("codex") && pkg.name === "codex-for-firefox" && packagedRuntime(root) ?
@@ -120,8 +135,8 @@ export async function manageSetup(argv: string[], remove = false, environment: S
       instruction: "Codex manages the plugin catalog separately from the browser runtime. Refresh the marketplace, then reopen Codex and select the updated plugin." }] : [],
     pendingReload: dryRun ? [] : rows.filter(row => selected.includes(row.id)).map(row => ({ id: row.id,
       instruction: row.restart === "desktop" ? "Quit and reopen the desktop application to reload MCP configuration." : "Reconnect MCP or relaunch the terminal session to reload tools." })),
-    warnings: hosts?.warnings ?? [],
-    browserSetup: hosts ? `${dryRun ? "Will register" : "Registered"} native hosts for installed browsers. Install the browser extension; Firefox and LibreWolf also need remote debugging configured (see docs/firefox.md).` :
+    warnings,
+    browserSetup: hosts ? `${dryRun ? "Will register" : "Registered"} native hosts for installed browsers. Install the browser extension; Firefox ports are auto-discovered${launcher ? " and a Firefox automation launcher was created" : ""}.` :
       "Browser extension and native host registration were left in place." };
 }
 

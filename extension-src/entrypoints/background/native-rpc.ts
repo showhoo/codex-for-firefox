@@ -29,6 +29,8 @@ export class NativeRpc {
   #activeHandlers = 0;
   #port: Browser.runtime.Port | null = null;
   #markedConnected = false;
+  #hasConnectedOnce = false;
+  #consecutiveFailures = 0;
   #generation = 0;
   #reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly options: {
@@ -44,13 +46,19 @@ export class NativeRpc {
   connectionGeneration(): number { return this.#generation; }
   idle(): boolean { return this.#pending.size === 0 && this.#activeHandlers === 0; }
 
-  connect(): void {
+  #isMissingHostError(message: string | undefined): boolean {
+    return Boolean(message && /no such native application|native messaging host not found|host not found|specified native messaging host/i.test(message));
+  }
+
+  connect(isBackgroundRetry = false): void {
     if (this.#port) return;
     try {
       this.#port = this.options.chrome.runtime.connectNative(this.options.hostName);
       this.#markedConnected = false; this.#generation++;
-      this.options.status({ state: "connecting", error: null, nextRetryMs: null, versionChecked: false, nativeHostVersion: null, clientVersions: [], unknownClientVersion: false,
-        browserCompatible: undefined,browserContractVersion: undefined,runtimeBrowserContractVersions: undefined });
+      if (!isBackgroundRetry || this.#consecutiveFailures === 0) {
+        this.options.status({ state: "connecting", error: null, nextRetryMs: null, versionChecked: false, nativeHostVersion: null, clientVersions: [], unknownClientVersion: false,
+          browserCompatible: undefined,browserContractVersion: undefined,runtimeBrowserContractVersions: undefined });
+      }
       const port = this.#port;
       port.onMessage.addListener((message: unknown) => { if (this.#port === port) void this.#handleMessage(message); });
       port.onDisconnect.addListener(() => {
@@ -58,15 +66,19 @@ export class NativeRpc {
         this.#markedConnected = false; this.#generation++;
         this.options.disconnected();
         const error = this.options.chrome.runtime.lastError;
+        const missingHost = this.#isMissingHostError(error?.message);
         this.#port = null;
+        this.#consecutiveFailures += 1;
         this.#rejectPending(error?.message ?? "Native host disconnected");
         this.options.status({ state: "disconnected", error: error?.message ?? null });
-        this.#scheduleReconnect();
+        this.#scheduleReconnect(missingHost);
       });
       this.options.connected();
     } catch (error) {
-      this.options.status({ state: "disconnected", error: String(error instanceof Error ? error.message : error) });
-      this.#scheduleReconnect();
+      const message = String(error instanceof Error ? error.message : error);
+      this.#consecutiveFailures += 1;
+      this.options.status({ state: "disconnected", error: message });
+      this.#scheduleReconnect(this.#isMissingHostError(message));
     }
   }
 
@@ -76,8 +88,8 @@ export class NativeRpc {
     this.#port = null;
     if (this.#reconnectTimer) clearTimeout(this.#reconnectTimer);
     this.#reconnectTimer = null;
+    this.#markedConnected = false; this.#consecutiveFailures = 0; this.#generation++;
     port?.disconnect();
-    this.#markedConnected = false; this.#generation++;
     this.options.disconnected();
     this.options.status({ state: "reconnecting", nativeHostVersion: null, clientVersions: [], versionChecked: false });
     this.connect();
@@ -120,10 +132,14 @@ export class NativeRpc {
     this.#port.postMessage(message);
   }
 
-  #scheduleReconnect(): void {
+  #scheduleReconnect(missingHost = false): void {
     if (this.#reconnectTimer) return;
-    this.options.status({ state: "reconnecting", nextRetryMs: 1000 });
-    this.#reconnectTimer = setTimeout(() => { this.#reconnectTimer = null; this.connect(); }, 1000);
+    const delays = [1000, 2000, 5000, 10000, 15000, 30000];
+    const index = Math.max(0, Math.min(this.#consecutiveFailures - 1, delays.length - 1));
+    const delayMs = delays[index] ?? 30000;
+    const transientReconnect = !missingHost && this.#hasConnectedOnce && this.#consecutiveFailures <= 1;
+    this.options.status({ state: transientReconnect ? "reconnecting" : "disconnected", nextRetryMs: delayMs });
+    this.#reconnectTimer = setTimeout(() => { this.#reconnectTimer = null; this.connect(true); }, delayMs);
   }
 
   #rejectPending(message: string): void {
@@ -158,7 +174,7 @@ export class NativeRpc {
     this.#pending.delete(message.id); clearTimeout(pending.timeout);
     if (message.error) pending.reject(Object.assign(new Error(String(record(message.error).message ?? "RPC error")), record(record(message.error).data)));
     else {
-      if (!this.#markedConnected) { this.#markedConnected = true; this.options.status({ state: "connected", error: null, nextRetryMs: null }); }
+      if (!this.#markedConnected) { this.#markedConnected = true; this.#hasConnectedOnce = true; this.#consecutiveFailures = 0; this.options.status({ state: "connected", error: null, nextRetryMs: null }); }
       pending.resolve(message.result);
     }
   }

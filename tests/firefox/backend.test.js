@@ -85,3 +85,83 @@ test("failed attachment removes its own preload without affecting another tab", 
   expect(removed).toEqual(["failed-preload"]);
   expect(backend.contexts.get(2)).toBe("another-tab"); expect(backend.preloads.get(2)).toBe("another-preload");
 });
+
+function makeFakeBidiWebSocket({ urls, hasOrphanRef, orphanSessionId = "orphan-session-1234", nextSessionId = "fresh-session-5678" }) {
+  return class FakeWebSocket {
+    static OPEN = 1;
+    readyState = 1;
+    listeners = new Map();
+    constructor(url) {
+      this.url = url;
+      urls.push(url);
+      queueMicrotask(() => this.emit("open", {}));
+    }
+    addEventListener(type, fn) {
+      const list = this.listeners.get(type) ?? [];
+      list.push(fn);
+      this.listeners.set(type, list);
+    }
+    emit(type, event) {
+      for (const fn of this.listeners.get(type) ?? []) fn(event);
+    }
+    send(raw) {
+      const msg = JSON.parse(raw);
+      queueMicrotask(() => {
+        if (this.url.endsWith(`/${orphanSessionId}`) && msg.method === "session.end") {
+          hasOrphanRef.value = false;
+          this.emit("message", { data: JSON.stringify({ id: msg.id, type: "success", result: {} }) });
+          return;
+        }
+        if (msg.method === "session.new") {
+          if (hasOrphanRef.value) {
+            this.emit("message", { data: JSON.stringify({ id: msg.id, type: "error", error: "session not created", message: "Maximum number of active sessions" }) });
+          } else {
+            this.emit("message", { data: JSON.stringify({ id: msg.id, type: "success", result: { sessionId: nextSessionId, capabilities: { browserVersion: "145.0" } } }) });
+          }
+          return;
+        }
+        if (msg.method === "session.end") {
+          this.emit("message", { data: JSON.stringify({ id: msg.id, type: "success", result: {} }) });
+          return;
+        }
+        this.emit("message", { data: JSON.stringify({ id: msg.id, type: "success", result: {} }) });
+      });
+    }
+    close() {
+      this.readyState = 3;
+      this.emit("close", {});
+    }
+  };
+}
+
+test("connect recovers an orphaned BiDi session via persisted session ID", async () => {
+  const urls = [];
+  const hasOrphanRef = { value: true };
+  let persisted = "orphan-session-1234";
+  const FakeWs = makeFakeBidiWebSocket({ urls, hasOrphanRef });
+  const backend = new FirefoxBackend({
+    endpoint: "ws://127.0.0.1:9223/session",
+    WebSocketImpl: FakeWs,
+    readSessionId: () => persisted,
+    writeSessionId: (_endpoint, id) => { persisted = id; },
+  });
+  await backend.connect();
+  expect(urls).toEqual(["ws://127.0.0.1:9223/session", "ws://127.0.0.1:9223/session/orphan-session-1234"]);
+  expect(backend.sessionId).toBe("fresh-session-5678");
+  expect(persisted).toBe("fresh-session-5678");
+  await backend.close();
+  expect(persisted).toBe(null);
+});
+
+test("connect surfaces clear guidance when an external BiDi session blocks new sessions", async () => {
+  const urls = [];
+  const hasOrphanRef = { value: true };
+  const FakeWs = makeFakeBidiWebSocket({ urls, hasOrphanRef });
+  const backend = new FirefoxBackend({
+    endpoint: "ws://127.0.0.1:9223/session",
+    WebSocketImpl: FakeWs,
+    readSessionId: () => null,
+    writeSessionId: () => {},
+  });
+  await expect(backend.connect()).rejects.toThrow("active WebDriver BiDi session");
+});

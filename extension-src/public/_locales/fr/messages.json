@@ -324,7 +324,7 @@
     "message": "Recherchez dans les pages, remplissez des formulaires et vérifiez votre travail dans votre navigateur habituel. Commencez avec une commande de configuration."
   },
   "welcomeFirefox": {
-    "message": "Les clics fiables, la saisie et les dialogues nécessitent Firefox Remote Agent. Activez-le sur un port local, puis connectez le profil de navigateur correspondant. Le module seul ne fournit pas ce contrôle."
+    "message": "Les clics fiables, la saisie et les dialogues utilisent Firefox Remote Agent. L’installation crée un lanceur dédié, les ports sont détectés automatiquement et vous pouvez aussi redémarrer Firefox depuis le panneau."
   },
   "welcomeOverview": {
     "message": "Vue d’ensemble vérifie l’environnement local. Dans Profils, vous pouvez nommer ce navigateur, par exemple « travail » ou « personnel »."
@@ -1606,5 +1606,53 @@
   },
   "languageAutoOption": {
     "message": "Automatique"
+  },
+  "firefoxPermTitle": {
+    "message": "Autorisation d’accès aux sites requise"
+  },
+  "firefoxPermBody": {
+    "message": "Autorisez l’accès à tous les sites afin que l’agent puisse lire et automatiser vos onglets."
+  },
+  "firefoxPermGrant": {
+    "message": "Autoriser l’accès"
+  },
+  "firefoxPermGranted": {
+    "message": "Accès aux sites activé."
+  },
+  "firefoxPermDenied": {
+    "message": "Autorisation refusée. Activez-la dans le gestionnaire de modules."
+  },
+  "firefoxBidiTitle": {
+    "message": "Débogage distant Firefox inactif"
+  },
+  "firefoxBidiBody": {
+    "message": "Lancez Firefox via le raccourci Codex ou redémarrez une fois pour activer l’automatisation."
+  },
+  "firefoxBidiRestart": {
+    "message": "Redémarrer Firefox"
+  },
+  "firefoxBidiRestarting": {
+    "message": "Redémarrage de Firefox…"
+  },
+  "firefoxBidiRestarted": {
+    "message": "Redémarrage de Firefox avec le débogage distant activé…"
+  },
+  "firefoxBidiFailed": {
+    "message": "Impossible de redémarrer Firefox automatiquement. Exécutez codex-for-firefox firefox launch."
+  },
+  "oneClickInstall": {
+    "message": "Télécharger le script d’installation"
+  },
+  "oneClickInstallHint": {
+    "message": "Aucune commande à taper : téléchargez et exécutez le script pour enregistrer le pont, connecter vos agents et activer Firefox."
+  },
+  "installerDownloadedWin": {
+    "message": "$1 téléchargé. Cliquez dessus dans les téléchargements Firefox pour lancer l’installation."
+  },
+  "installerDownloadedUnix": {
+    "message": "$1 téléchargé. Exécutez-le (Linux : sh $1) pour terminer la configuration automatiquement."
+  },
+  "installerDownloadFailed": {
+    "message": "Impossible de télécharger le script. Copiez la commande et exécutez-la dans un terminal."
   }
 }

@@ -1,14 +1,14 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import type { Commands,Event,Input,Script } from "webdriver-bidi-protocol";
 import WebSocket from "ws";
 import { beforeDeadline } from "../../../src/shared/deadline.ts";
 import type { ProfileRegistration } from "../../../src/shared/profile-registry.ts";
 import { isRecord,record } from "../../../src/shared/values.ts";
+import { DEFAULT_FIREFOX_REMOTE_PORT,discoverFirefoxCandidatePorts,filterBidiPorts,firefoxConfigPath,inspectParentFirefoxProcess,persistFirefoxEndpoint,readConfiguredEndpoint,readPersistedBidiSessionId,validateEndpoint,writePersistedBidiSessionId,type ParentFirefoxProcess } from "./discovery.ts";
 import { resolveFirefoxFrame,translateFirefoxPoint,verifyFirefoxContext } from "./frame-operations.ts";
 import { bridgedFrameTree } from "./frames.ts";
 import type { BidiParams,BidiSend } from "./protocol.ts";
+import { relaunchFirefoxWithRemoteDebugging } from "./relaunch.ts";
+export { DEFAULT_FIREFOX_REMOTE_PORT,firefoxConfigPath,validateEndpoint };
 type EventSink = (tabId: number, method: string, params: Record<string, unknown>) => void;
 type RemoteObject = { context: string; handle?: string; sharedId?: string };
 type NormalizedEvaluation = { result?: { type: string; subtype?: string; objectId?: string; value?: unknown }; exceptionDetails?: { text: string } };
@@ -26,16 +26,6 @@ export function localValue(value: unknown): Script.LocalValue {
   throw new TypeError("Unsupported Firefox script argument");
 }
 
-export function firefoxConfigPath(profileId: string) {
-  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(profileId ?? "")) throw new Error("Invalid Firefox profile ID");
-  const base = process.env.CODEX_FIREFOX_RUNTIME_DIR ?? (process.platform === "win32" ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "CodexFirefox", "browser") : path.join(os.homedir(), ".config", "codexfirefox", "browser"));
-  return path.join(base, "firefox", `${profileId}.json`);
-}
-export function validateEndpoint(value: unknown) {
-  const u = new URL(text(value, "Firefox endpoint"));
-  if (u.protocol !== "ws:" || u.hostname !== "127.0.0.1" || !u.port || u.username || u.password || u.pathname !== "/session" || u.search || u.hash) throw new Error("Firefox endpoint must be ws://127.0.0.1:PORT/session");
-  return u.href;
-}
 export function remoteValue(v: Script.RemoteValue | undefined): unknown {
   if (!v || v.type === "undefined") return undefined;
   if (v.type === "null") return null;
@@ -53,6 +43,8 @@ export class FirefoxBackend {
   readonly endpoint: string | undefined;
   readonly WebSocketImpl: typeof WebSocket;
   readonly onEvent: EventSink;
+  readonly readSessionId: (endpoint: string) => string | null;
+  readonly writeSessionId: (endpoint: string, sessionId: string | null) => void;
   readonly pending: Map<number, { resolve(value: unknown): void; reject(error: unknown): void; timer: ReturnType<typeof setTimeout> }>;
   readonly contexts: Map<number, string>;
   readonly objects: Map<string, RemoteObject>;
@@ -65,10 +57,42 @@ export class FirefoxBackend {
   sessionId: string | null = null;
   browserVersion: string | undefined;
 
-  constructor({ endpoint, WebSocketImpl = WebSocket, onEvent = () => {} }: { endpoint?: string; WebSocketImpl?: typeof WebSocket; onEvent?: EventSink } = {}) {
-    this.endpoint = endpoint; this.WebSocketImpl = WebSocketImpl; this.onEvent = onEvent;
+  constructor({ endpoint, WebSocketImpl = WebSocket, onEvent = () => {}, readSessionId = readPersistedBidiSessionId, writeSessionId = writePersistedBidiSessionId }: { endpoint?: string; WebSocketImpl?: typeof WebSocket; onEvent?: EventSink; readSessionId?: (endpoint: string) => string | null; writeSessionId?: (endpoint: string, sessionId: string | null) => void } = {}) {
+    this.endpoint = endpoint; this.WebSocketImpl = WebSocketImpl; this.onEvent = onEvent; this.readSessionId = readSessionId; this.writeSessionId = writeSessionId;
     this.pending = new Map(); this.contexts = new Map(); this.objects = new Map(); this.preloads = new Map(); this.environmentPreloads = new Map(); this.nextId = 1;
     this.downloadCapabilities = { started: false, completed: false };
+  }
+  private endOrphanSession(endpoint: string, sessionId: string): Promise<boolean> {
+    return new Promise(resolve => {
+      let settled = false;
+      let ws: WebSocket;
+      const done = (ok: boolean, timer?: ReturnType<typeof setTimeout>) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        try { ws?.close(); } catch { /* ignore */ }
+        resolve(ok);
+      };
+      try {
+        ws = new this.WebSocketImpl(`${validateEndpoint(endpoint)}/${encodeURIComponent(sessionId)}`);
+      } catch {
+        resolve(false);
+        return;
+      }
+      const timer = setTimeout(() => done(false), 2000);
+      ws.addEventListener("open", () => {
+        try { ws.send(JSON.stringify({ id: 1, method: "session.end", params: {} })); }
+        catch { done(false, timer); }
+      }, { once: true });
+      ws.addEventListener("message", event => {
+        try {
+          const parsed = record(JSON.parse(String(event.data)) as unknown);
+          if (parsed.id === 1) done(parsed.type !== "error", timer);
+        } catch { /* wait for close or id 1 */ }
+      });
+      ws.addEventListener("close", () => done(true, timer), { once: true });
+      ws.addEventListener("error", () => done(false, timer), { once: true });
+    });
   }
   async connect() {
     if (this.ready) return this.ready;
@@ -91,8 +115,32 @@ export class FirefoxBackend {
         for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error("Firefox connection closed")); }
         this.pending.clear(); this.contexts.clear(); this.frameTabs.clear(); this.dialogs.clear(); this.objects.clear(); this.preloads.clear(); this.environmentPreloads.clear(); this.sessionId = null; this.ready = null;
       });
-      const session = await this.send("session.new", { capabilities: { alwaysMatch: { acceptInsecureCerts: false, unhandledPromptBehavior: { default: "ignore" } } } });
+      const startSession = () => this.send("session.new", { capabilities: { alwaysMatch: { acceptInsecureCerts: false, unhandledPromptBehavior: { default: "ignore" } } } });
+      let session: Commands["session.new"]["returnType"];
+      try {
+        session = await startSession();
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        if (!/Maximum number of active sessions/i.test(msg)) throw error;
+        const orphanId = this.endpoint ? this.readSessionId(this.endpoint) : null;
+        if (orphanId && this.endpoint) {
+          await this.endOrphanSession(this.endpoint, orphanId);
+          this.writeSessionId(this.endpoint, null);
+          try {
+            session = await startSession();
+          } catch (retryError) {
+            const retryMsg = retryError instanceof Error ? retryError.message : String(retryError);
+            if (/Maximum number of active sessions/i.test(retryMsg)) {
+              throw new Error("Firefox already has an active WebDriver BiDi session on this port. Close the other automation client or restart Firefox via the Codex for Firefox popup.", { cause: retryError });
+            }
+            throw retryError;
+          }
+        } else {
+          throw new Error("Firefox already has an active WebDriver BiDi session on this port. Close the other automation client or restart Firefox via the Codex for Firefox popup.", { cause: error });
+        }
+      }
       this.sessionId = session.sessionId;
+      if (this.endpoint && this.sessionId) this.writeSessionId(this.endpoint, this.sessionId);
       const version = Number.parseInt(session.capabilities?.browserVersion ?? "0", 10);
       if (version < 140) throw new Error("Firefox 140 or later is required; update the selected browser before configuring automation");
       this.browserVersion = session.capabilities.browserVersion;
@@ -287,29 +335,129 @@ export class FirefoxBackend {
   }
   async close() {
     if (this.sessionId && this.socket?.readyState === 1) await this.send("session.end", {}, 1000).catch(() => {});
+    if (this.endpoint) this.writeSessionId(this.endpoint, null);
     this.sessionId = null;
     this.downloadCapabilities = { started: false, completed: false };
     this.socket?.close(); this.ready = null;
     this.contexts.clear(); this.frameTabs.clear(); this.dialogs.clear(); this.objects.clear(); this.preloads.clear(); this.environmentPreloads.clear();
   }
 }
-export function createFirefoxHost({ getProfile, onEvent }: { getProfile(): Pick<ProfileRegistration, "profileId" | "browserName"> | null; onEvent: EventSink }) {
-  let backend: FirefoxBackend | undefined, endpoint: string | undefined;
+export interface FirefoxBackendLike {
+  attach(tabId: number, marker: string, deadlineAt?: number): Promise<unknown>;
+  detach(tabId: number): Promise<unknown>;
+  command(tabId: number, method: string, input?: unknown, timeoutMs?: number): Promise<unknown>;
+  connect(): Promise<void>;
+  close(): Promise<void>;
+  downloadCapabilities: { started: boolean; completed: boolean };
+}
+export interface FirefoxHostDependencies {
+  getProfile(): Pick<ProfileRegistration, "profileId" | "browserName"> | null;
+  onEvent: EventSink;
+  discoverPorts?: () => number[];
+  probePorts?: (ports: number[]) => Promise<number[]>;
+  inspectParent?: () => ParentFirefoxProcess | null;
+  readConfigured?: (profileId: string) => string | null;
+  persistEndpoint?: (profileId: string, endpoint: string) => string;
+  relaunchFirefox?: typeof relaunchFirefoxWithRemoteDebugging;
+  createBackend?: (options: { endpoint: string; onEvent: EventSink }) => FirefoxBackendLike;
+}
+export function createFirefoxHost({
+  getProfile,
+  onEvent,
+  discoverPorts = discoverFirefoxCandidatePorts,
+  probePorts = filterBidiPorts,
+  inspectParent = inspectParentFirefoxProcess,
+  readConfigured = readConfiguredEndpoint,
+  persistEndpoint = persistFirefoxEndpoint,
+  relaunchFirefox = relaunchFirefoxWithRemoteDebugging,
+  createBackend = options => new FirefoxBackend(options),
+}: FirefoxHostDependencies) {
+  let backend: FirefoxBackendLike | undefined, endpoint: string | undefined;
+  const endpointPort = (value: string) => Number(new URL(validateEndpoint(value)).port);
+  const endpointForPort = (port: number) => validateEndpoint(`ws://127.0.0.1:${port}/session`);
+  const ensureBackend = async (targetEndpoint: string) => {
+    if (!backend || endpoint !== targetEndpoint) { await backend?.close(); endpoint = targetEndpoint; backend = createBackend({ endpoint, onEvent }); }
+    return backend;
+  };
+  const autoSyncProfile = async (profileId: string): Promise<{ synced: boolean; endpoint: string | null }> => {
+    const configured = readConfigured(profileId);
+    if (configured && (await probePorts([endpointPort(configured)])).length > 0) return { synced: false, endpoint: configured };
+    const parent = inspectParent();
+    if (parent?.port && (await probePorts([parent.port])).length > 0) {
+      const next = endpointForPort(parent.port);
+      persistEndpoint(profileId, next);
+      return { synced: true, endpoint: next };
+    }
+    return { synced: false, endpoint: null };
+  };
+  const isRecoverableAttachError = (error: unknown) => /timed out|unavailable|closed|could not be verified|bridge is unavailable|connection/i.test(error instanceof Error ? error.message : String(error));
   const handle = async (method: string, input: unknown) => {
     if (!method.startsWith("firefox.")) return undefined;
     const params = record(input);
     const profile = getProfile();
     if (!profile || !/Firefox|LibreWolf/i.test(profile.browserName ?? "")) throw new Error("Firefox transport requires a registered Firefox profile");
-    const file = firefoxConfigPath(profile.profileId);
-    if (!fs.existsSync(file)) throw new Error(`Firefox setup required: run codex-for-firefox firefox configure --profile ${profile.profileId} --port PORT; launch that profile with --remote-debugging-port PORT`);
-    const configured = validateEndpoint(record((JSON.parse(fs.readFileSync(file, "utf8")) as unknown)).endpoint);
-    if (!backend || endpoint !== configured) { await backend?.close(); endpoint = configured; backend = new FirefoxBackend({ endpoint, onEvent }); }
-    if (method === "firefox.attach") return backend.attach(number(params.tabId, "tabId"), text(params.marker, "marker"), number(params.deadlineAt, "deadlineAt", Date.now() + 10000));
-    if (method === "firefox.detach") return backend.detach(number(params.tabId, "tabId"));
-    if (method === "firefox.command") return backend.command(number(params.tabId, "tabId"), text(params.method, "method"), params.commandParams, Math.max(1, Math.min(number(params.timeoutMs, "timeoutMs", 10000), 120000)));
-    if (method === "firefox.downloadCapabilities") { await backend.connect(); return { ...backend.downloadCapabilities }; }
+    if (method === "firefox.status") {
+      let activeConfigured = readConfigured(profile.profileId);
+      let configuredReachable = activeConfigured ? (await probePorts([endpointPort(activeConfigured)])).length > 0 : false;
+      if (!configuredReachable) {
+        const synced = await autoSyncProfile(profile.profileId);
+        if (synced.endpoint) { activeConfigured = synced.endpoint; configuredReachable = true; }
+      }
+      const reachableCandidates = await probePorts(discoverPorts());
+      return {
+        ready: configuredReachable || reachableCandidates.length > 0,
+        configured: Boolean(activeConfigured),
+        endpoint: configuredReachable ? activeConfigured : (reachableCandidates[0] !== undefined ? endpointForPort(reachableCandidates[0]) : activeConfigured),
+        detectedPort: reachableCandidates[0] ?? null,
+        launchRequired: !configuredReachable && reachableCandidates.length === 0,
+        defaultPort: DEFAULT_FIREFOX_REMOTE_PORT,
+        browserName: profile.browserName ?? "Firefox",
+      };
+    }
+    if (method === "firefox.relaunch") {
+      const port = params.port === undefined ? DEFAULT_FIREFOX_REMOTE_PORT : number(params.port, "port");
+      return relaunchFirefox({ port, browserName: profile.browserName ?? "Firefox" });
+    }
+    if (method === "firefox.attach") {
+      const tabId = number(params.tabId, "tabId"), marker = text(params.marker, "marker"), deadlineAt = number(params.deadlineAt, "deadlineAt", Date.now() + 10000);
+      if (!Number.isInteger(tabId) || !/^[a-f0-9]{32}$/.test(marker)) throw new Error("Invalid Firefox tab bridge");
+      const triedPorts = new Set<number>();
+      const configured = readConfigured(profile.profileId);
+      if (configured) {
+        triedPorts.add(endpointPort(configured));
+        try { return await (await ensureBackend(configured)).attach(tabId, marker, deadlineAt); }
+        catch (error) { if (!isRecoverableAttachError(error)) throw error; }
+      }
+      const reachable = await probePorts(discoverPorts().filter(port => !triedPorts.has(port)));
+      for (const port of reachable) {
+        const candidateEndpoint = endpointForPort(port);
+        const candidate = createBackend({ endpoint: candidateEndpoint, onEvent });
+        try {
+          const result = await candidate.attach(tabId, marker, deadlineAt);
+          if (backend && backend !== candidate) await backend.close().catch(() => {});
+          backend = candidate; endpoint = candidateEndpoint;
+          persistEndpoint(profile.profileId, candidateEndpoint);
+          return result;
+        } catch { await candidate.close().catch(() => {}); }
+      }
+      throw Object.assign(new Error("Firefox remote debugging is not active. Open the Codex for Firefox popup and click Restart Firefox to enable, or run: codex-for-firefox firefox launch"), { code: "FIREFOX_REMOTE_DEBUGGING_REQUIRED" });
+    }
+    if (method === "firefox.downloadCapabilities") {
+      const configured = readConfigured(profile.profileId) ?? (await autoSyncProfile(profile.profileId)).endpoint;
+      if (!configured) return { started: false, completed: false };
+      try { const current = await ensureBackend(configured); await current.connect(); return { ...current.downloadCapabilities }; }
+      catch { return { started: false, completed: false }; }
+    }
+    const configured = readConfigured(profile.profileId);
+    if (method === "firefox.detach") return backend ? backend.detach(number(params.tabId, "tabId")) : configured ? (await ensureBackend(configured)).detach(number(params.tabId, "tabId")) : {};
+    if (method === "firefox.command") {
+      const current = backend ?? (configured ? await ensureBackend(configured) : undefined);
+      if (!current) throw Object.assign(new Error("Debugger unattached: Firefox bridge required"), { code: "DEBUGGER_DETACHED", executionState: "not_started", uncertain: false });
+      return current.command(number(params.tabId, "tabId"), text(params.method, "method"), params.commandParams, Math.max(1, Math.min(number(params.timeoutMs, "timeoutMs", 10000), 120000)));
+    }
     throw new Error("Unsupported Firefox host method");
   };
   handle.close = () => backend?.close();
+  handle.autoSyncProfile = autoSyncProfile;
   return handle;
 }

@@ -16,18 +16,18 @@ const EMPTY_COUNTS: MemoryStatus["counts"] = {
 // reason: "replay success —" and "replays 0" are indistinguishable from a
 // feature that is simply not wired up. Legacy reasons from older hosts stay
 // mapped so historical rows keep reading correctly.
-const REPLAY_SKIP_LABELS: Record<string, string> = {
-  below_similarity: t("skipNoMatch"),
-  below_confidence: t("skipNoMatch"),
-  negative_lesson: t("skipPriorFailure"),
-  step_count_mismatch: t("skipSteps"),
-  recipe_mismatch: t("skipRecipe"),
-  hostname_mismatch: t("skipSite"),
-  action_mismatch: t("skipActions"),
-  target_mismatch: t("skipTargets"),
-  missing_runtime_value: t("skipValue"),
-  missing_runtime_url: t("skipUrl"),
-  approval_required: t("skipApproval"),
+const REPLAY_SKIP_KEYS: Record<string, string> = {
+  below_similarity: "skipNoMatch",
+  below_confidence: "skipNoMatch",
+  negative_lesson: "skipPriorFailure",
+  step_count_mismatch: "skipSteps",
+  recipe_mismatch: "skipRecipe",
+  hostname_mismatch: "skipSite",
+  action_mismatch: "skipActions",
+  target_mismatch: "skipTargets",
+  missing_runtime_value: "skipValue",
+  missing_runtime_url: "skipUrl",
+  approval_required: "skipApproval",
 };
 
 function dominantSkipReason(reasons: Record<string, number> | undefined): [string, number] | null {
@@ -184,7 +184,8 @@ export default function MemoryView({ view = "overview", onView, viewButtonRef, o
     if (skipped > 0) {
       const dominant = dominantSkipReason(usage?.replay_rejections_by_reason);
       if (!dominant) return t("skipCount", String(skipped));
-      const label = REPLAY_SKIP_LABELS[dominant[0]] ?? dominant[0];
+      const reasonKey = REPLAY_SKIP_KEYS[dominant[0]];
+      const label = reasonKey ? t(reasonKey) : dominant[0];
       return t("skipCountReason", [String(skipped), label, String(dominant[1])]);
     }
     if (replayAttempts === 0 && v2Chains > 0) return t("replayNotAttempted");

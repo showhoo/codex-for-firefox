@@ -1,6 +1,6 @@
 {
   "name": "codex-for-firefox",
-  "version": "0.9.0",
+  "version": "0.9.2",
   "releaseLineage": "codex-for-firefox",
   "runtimeControllerProtocol": 2,
   "toolContractVersion": 2,
@@ -121,6 +121,7 @@
     "build:extension": "wxt build && node scripts/patch-react-innerhtml.js --chrome",
     "build:extension:firefox": "wxt build -b firefox --mv3 && node scripts/patch-react-innerhtml.js --firefox",
     "zip:extension:firefox": "bun run build:extension:firefox && bun scripts/build-extension-zip.js --firefox",
+    "zip:extension:firefox:github": "bun run build:extension:firefox && bun scripts/build-firefox-selfhosted.js",
     "check:firefox": "bun scripts/firefox-safety-check.js",
     "firefox:submit": "bun scripts/firefox-submit.js",
     "typecheck:extension": "wxt prepare && tsc --noEmit",

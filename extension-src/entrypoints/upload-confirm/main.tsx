@@ -25,7 +25,7 @@ function ConfirmUpload() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); setBusy(false); }
   }
   return <main className="upload-confirm">
-    <header className="upload-identity"><img src="/images/icon32.png" width="32" height="32" alt="" /><span>codex-for-firefox</span></header>
+    <header className="upload-identity"><img src="/images/icon32.png" width="32" height="32" alt="" /><span>Codex for Firefox</span></header>
     <h1>{t("uploadTitle")}</h1>
     {request ? <>
       <p>{t(request.files.length === 1 ? "uploadSendOne" : "uploadSendMany")}</p>

@@ -4,6 +4,7 @@ export const PRODUCT = Object.freeze({
   mcpBin: "codex-for-firefox-mcp",
   nativeHost: "com.codex.browser.plugin",
   firefoxExtensionId: "codex-for-firefox@showhoo.com",
+  firefoxSelfHostedExtensionId: "codex-for-firefox-github@showhoo.com",
   runtimeDirectory: ["CodexFirefox", "browser"] as const,
   runtimeEnvironment: "CODEX_FIREFOX_RUNTIME_DIR",
 });

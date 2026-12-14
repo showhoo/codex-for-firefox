@@ -3,6 +3,8 @@ import { harnessLabels,harnessTargets,type ConnectionSnapshot } from "../../../s
 import type { LocalAction } from "../../../src/shared/control-protocol.ts";
 import { harnessDefinitions } from "../../../src/shared/harnesses.ts";
 import { t } from "../../i18n";
+import { runtimeSetupCommand } from "../../runtime-update";
+import { downloadOneClickInstaller } from "../../setup-installer";
 import { sendMessage,type NativeStatus } from "./api";
 import useLocalAction,{ localActionLabel } from "./useLocalAction";
 
@@ -10,6 +12,7 @@ import useLocalAction,{ localActionLabel } from "./useLocalAction";
 export default function HarnessConnections({ status, diagnostics = false }: { status: NativeStatus; diagnostics?: boolean }) {
   const [snapshot, setSnapshot] = useState<ConnectionSnapshot | null>(null), [unsupported, setUnsupported] = useState(false);
   const [bridgeBusy, setBridgeBusy] = useState(false), [bridgeError, setBridgeError] = useState("");
+  const [setupFeedback, setSetupFeedback] = useState("");
   const operation = useRef(0), connected = status.state === "connected";
   const local = useLocalAction();
   const refresh = useCallback(async () => {
@@ -32,15 +35,35 @@ export default function HarnessConnections({ status, diagnostics = false }: { st
     try { const response = await sendMessage<{ error?: string }>({ type: "RECONNECT_NATIVE_HOST" }); if (response.error) throw new Error("busy"); }
     catch { setBridgeError(t("actionBusy")); } finally { setBridgeBusy(false); }
   }
+  function runOneClickInstall() {
+    try {
+      const result = downloadOneClickInstaller();
+      setSetupFeedback(t(result.os === "windows" ? "installerDownloadedWin" : "installerDownloadedUnix", result.filename));
+    } catch {
+      setSetupFeedback(t("installerDownloadFailed"));
+    }
+  }
+  async function copySetupCommand() {
+    try { await navigator.clipboard.writeText(runtimeSetupCommand); setSetupFeedback(t("welcomeCopied")); }
+    catch { setSetupFeedback(t("copyUnavailable")); }
+  }
   const actions = [local.action, ...(Array.isArray(snapshot?.actions) ? snapshot.actions : [])].filter((value): value is LocalAction => !!value).sort((a, b) => b.updatedAt - a.updatedAt);
   const feedback = bridgeError || local.error || (local.action?.kind === "reconnect" ? "" : local.feedback);
   const targets = harnessTargets.filter(target => snapshot?.harnesses?.some(row => row.harness === target && row.installed) || snapshot?.clients.some(client => client.harness === target && client.state === "responding"));
   const online = targets.filter(target => snapshot?.clients.some(client => client.harness === target && client.state === "responding")).length;
+  const knownSet = new Set<string>(harnessTargets);
+  const extraConnected = [...new Set(
+    (snapshot?.clients ?? [])
+      .filter(client => client.state === "responding" && !knownSet.has(client.harness))
+      .map(client => client.harness),
+  )];
+  const totalTargets = targets.length + extraConnected.length;
+  const onlineCount = online + extraConnected.length;
   const checkingBridge = ["unknown", "connecting", "reconnecting"].includes(status.state ?? "unknown");
   return <section className="card connection-panel" aria-labelledby="harness-connections-title">
     {diagnostics && <><div className="section-heading"><h2>{t("localBridge")}</h2><span className={connected ? "online-text" : "warning-text"}>{t(connected ? "statusConnected" : "notConnected")}</span></div><dl className="bridge-details"><div><dt>{t("bridgeVersion")}</dt><dd>{snapshot?.host.version ?? status.nativeHostVersion ?? "—"}</dd></div><div><dt>{t("lastCheck")}</dt><dd>{status.lastChecked ? new Date(status.lastChecked).toLocaleTimeString() : "—"}</dd></div></dl><div className="connection-controls"><button className="button" type="button" disabled={!connected || local.working || unsupported} onClick={() => void local.start("RUN_CONNECTION_DOCTOR")}>{t("runConnectionChecks")}</button><button className="button" type="button" disabled={bridgeBusy} onClick={() => void reconnectBridge()}>{t("reconnectBridge")}</button></div><p className="help-note">{t("harnessToolsExplanation")}</p><hr /></>}
-    <div className="connection-panel-heading"><h2 id="harness-connections-title">{t("harnessConnections")}</h2><span className={connected ? "online-text" : "warning-text"} role="status">{connected ? snapshot ? t("harnessConnectionCount", [String(online), String(targets.length)]) : t("checking") : t(checkingBridge ? "checking" : "notConnected")}</span></div>
-    {!connected ? <div className="bridge-recovery"><h3>{t(checkingBridge ? "checkingBridge" : "bridgeNotConnected")}</h3><p>{t(checkingBridge ? "runtimeChecking" : "bridgeConnectHelp")}</p><div className="split-actions"><a className="button" href="/welcome.html" target="_blank" rel="noopener">{t("openSetupGuide")}</a><button className="button" type="button" disabled={bridgeBusy || checkingBridge} onClick={() => void reconnectBridge()}>{t(bridgeBusy ? "reconnecting" : "retry")}</button></div></div> : <ul className="agent-rows">{targets.map(target => {
+    <div className="connection-panel-heading"><h2 id="harness-connections-title">{t("harnessConnections")}</h2><span className={connected ? "online-text" : "warning-text"} role="status">{connected ? snapshot ? t("harnessConnectionCount", [String(onlineCount), String(totalTargets)]) : t("checking") : t(checkingBridge ? "checking" : "notConnected")}</span></div>
+    {!connected ? <div className="bridge-recovery"><h3>{t(checkingBridge ? "checkingBridge" : "bridgeNotConnected")}</h3><p>{t(checkingBridge ? "runtimeChecking" : "bridgeConnectHelp")}</p>{!checkingBridge && <button type="button" className="button button-prepare bridge-install-btn" onClick={runOneClickInstall}>{t("oneClickInstall")}</button>}<div className="bridge-recovery-actions">{!checkingBridge && <button type="button" className="button" onClick={() => void copySetupCommand()}>{t("copyCommand")}</button>}<button className="button" type="button" disabled={bridgeBusy || checkingBridge} onClick={() => void reconnectBridge()}>{t(bridgeBusy ? "reconnecting" : "retry")}</button></div><div className="bridge-recovery-guide"><a className="text-button" href="/welcome.html" target="_blank" rel="noopener">{t("openSetupGuide")}</a></div>{setupFeedback && <p className="feedback" role="status">{setupFeedback}</p>}</div> : (totalTargets > 0 || !snapshot) && !unsupported ? <ul className="agent-rows">{targets.map(target => {
       const links = snapshot?.clients.filter(client => client.harness === target) ?? [], alive = connected && links.some(client => client.state === "responding"), pending = links.some(client => client.pending > 0);
       const availability = snapshot?.harnesses?.find(row => row.harness === target), installed = availability?.installed || links.length > 0;
       const ambiguousClaude = target.startsWith("claude-") && snapshot?.clients.some(client => client.harness === "claude" && client.state === "responding");
@@ -50,8 +73,14 @@ export default function HarnessConnections({ status, diagnostics = false }: { st
       const stateLabel = state === "online" ? "statusConnected" : state === "busy" ? "statusBusy" : state === "unknown" ? checking ? "checkingConnection" : ambiguousClaude ? "statusAmbiguous" : "statusUnknown" : state === "absent" ? "statusNotInstalled" : "statusDisconnected";
       const icon = ["codex", "opencode", "dsh"].includes(target) ? `/images/popup/${target}.png` : harnessDefinitions[target].icon;
       return <li className="agent-row" key={target}><div className={"agent-icon agent-" + target} aria-hidden="true"><img src={icon} alt="" width="20" height="20" /></div><div className="agent-identity"><strong>{harnessLabels[target]}</strong>{job && !working && job.state !== "succeeded" && <p className="agent-feedback" role="status">{localActionLabel(job)}</p>}</div>{alive && !pending && !working ? <span className="connection-badge badge-online">{t("statusConnected")}</span> : <button type="button" className={`button-mini agent-action badge-${state}`} disabled={!connected || unknown || checking || ambiguousClaude || !installed || pending || working} aria-label={t("connectNamed", harnessLabels[target])} onClick={() => void local.start("START_HARNESS_RECONNECT", { target })}>{working ? t("connectingAgent") : ambiguousClaude ? t(stateLabel) : pending ? t("statusBusy") : t("connectAgent")}</button>}</li>;
-    })}{!snapshot && !unsupported && <li className="help-note" role="status">{t("checkingConnection")}</li>}</ul>}
-    {connected && snapshot?.harnesses && !snapshot.harnesses.some(row => row.installed) && !snapshot.clients.some(client => harnessTargets.some(target => target === client.harness) && client.state === "responding") && <p className="help-note">{t("noHarnessesDetected")}</p>}
+    })}{extraConnected.map(kind => (
+      <li className="agent-row" key={kind}>
+        <div className={"agent-icon agent-" + kind} aria-hidden="true"><img src="/images/popup/codex.png" alt="" width="20" height="20" /></div>
+        <div className="agent-identity"><strong>{harnessLabels[kind] ?? kind}</strong></div>
+        <span className="connection-badge badge-online">{t("statusConnected")}</span>
+      </li>
+    ))}{!snapshot && !unsupported && <li className="help-note" role="status">{t("checkingConnection")}</li>}</ul> : null}
+    {connected && snapshot && totalTargets === 0 && !unsupported && <p className="help-note">{t("noHarnessesDetected")}</p>}
     {unsupported && connected && <p className="connection-upgrade">{t("connectionUpgrade")}</p>}
     {feedback && <p className={"action-feedback " + (bridgeError || local.error || local.action?.state === "failed" ? "is-error" : local.action?.state === "waiting" ? "is-waiting" : "")} role="status">{feedback}</p>}
   </section>;

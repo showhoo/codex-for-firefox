@@ -235,7 +235,7 @@ export default function ConnectionView({ status, view = "profiles", onProfileSav
   function renderModelCard(model: SemanticModel, advanced = false) {
     const isAdaptive = model.role !== "deep", isActive = model.id === (isAdaptive ? activeModelId : settings.deepModelId);
     const cached = model.cache?.cached === true, busyForModel = semanticBusy || loading;
-    return <div className="model-card" key={model.id} data-model-id={model.id}>
+    return <div className={`model-card${isActive ? " active" : ""}`} key={model.id} data-model-id={model.id}>
       {!advanced && <div className="model-compact-row"><div><span className="model-name">{model.label}</span><small>{t(isActive ? "currentSearchModel" : cached ? "ready" : "notDownloaded")}</small></div>
         {isActive && cached ? <span className="online-text">{t("ready")}</span> : <button type="button" className="button" disabled={busyForModel} onClick={() => prepareModel(model)}>{t(loading && load?.modelId === model.id ? "downloading" : "download")}</button>}
       </div>}

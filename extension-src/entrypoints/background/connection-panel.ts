@@ -49,7 +49,13 @@ export async function connectionPanelMessage(message: { type: string; params?: R
     if (!supported) return { id: "legacy-controller",kind: message.type === "START_HARNESS_RECONNECT" ? "reconnect" : "diagnose",state: "blocked",code: "bridge_required",updatedAt: Date.now() };
     return dependencies.rpc.request(actions[message.type]!, message.params ?? {}, { timeoutMs: 3000 });
   }
+  if (message.type === "GET_FIREFOX_STATUS") {
+    return dependencies.rpc.request("firefox.status", {}, { timeoutMs: 2500 });
+  }
   if (!dependencies.idle() || !dependencies.rpc.idle()) throw new Error("Finish browser work before reconnecting. Your tabs and provider keys will stay saved.");
+  if (message.type === "RELAUNCH_FIREFOX_DEBUG") {
+    return dependencies.rpc.request("firefox.relaunch", message.params ?? {}, { timeoutMs: 5000 });
+  }
   if (message.type === "RECONNECT_NATIVE_HOST") { dependencies.rpc.reconnect(); return { reconnecting: true }; }
   if (message.type === "DISCONNECT_HARNESS") return dependencies.rpc.request("connections.disconnect", { id: message.params?.id }, { timeoutMs: 2500 });
   throw new Error("Unknown connection control");

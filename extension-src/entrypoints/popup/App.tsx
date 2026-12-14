@@ -4,6 +4,7 @@ import { t } from "../../i18n";
 import { sendMessage, type NativeStatus, type Profile } from "./api";
 import ConnectionView from "./ConnectionView";
 import DecisionOverview from "./DecisionOverview";
+import FirefoxReadiness from "./FirefoxReadiness";
 import HarnessConnections from "./HarnessConnections";
 import HomeStatus from "./HomeStatus";
 import Icon from "./Icon";
@@ -94,6 +95,7 @@ export default function App(): React.JSX.Element {
     <div className="popup-scroll" ref={scroller}>
       {view === "home" && <div className="home-stack">
         <ProfileMenu profile={profile} connected={status.state === "connected"} onRename={() => setView("profile")} />
+        <FirefoxReadiness status={status} />
         <HarnessConnections status={status} />
         <HomeStatus status={status} />
         <MemoryView view="summary" available={status.state === "connected"} onView={() => setView("activity")} viewButtonRef={activityButton} />

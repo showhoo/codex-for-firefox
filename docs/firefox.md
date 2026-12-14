@@ -4,14 +4,26 @@ The Firefox MV3 add-on shares the Chromium popup and session lifecycle. Its stab
 
 ## Guided setup
 
-Install the signed add-on and run `npx -y codex-for-firefox@latest setup --all`. Connect the extension to register its profile, then copy that profile ID from Profiles.
+Install the signed add-on and run `npx -y codex-for-firefox@latest setup --all`. Setup registers the Firefox native host, creates a Firefox automation launcher (`launch-firefox.cmd` / `.command` / `.sh` and Start Menu / desktop shortcut) with `--remote-debugging-port 9223`, and wires up detected coding agents.
+
+**Zero-config auto-discovery:** You do **not** need to copy a Profile ID or manually run `firefox configure`. When Firefox runs with `--remote-debugging-port` (via the generated launcher, CLI, or the **Restart Firefox to enable** button in the extension popup), the native host automatically discovers the loopback WebDriver BiDi port, verifies it against your active browser tab using a one-time random marker, and saves the binding automatically.
+
+Helpful commands:
+
+```sh
+npx -y codex-for-firefox@latest firefox status   # Inspect active profiles and discovered ports
+npx -y codex-for-firefox@latest firefox launch   # Launch Firefox with remote debugging enabled
+npx -y codex-for-firefox@latest firefox auto     # Auto-bind an already-running BiDi port
+```
+
+Advanced manual override (optional): if you want to pin a custom port for a specific profile ID:
 
 ```sh
 npx -y codex-for-firefox@latest firefox configure --profile PROFILE_ID --port 9223
 npx -y codex-for-firefox@latest firefox status --profile PROFILE_ID
 ```
 
-Launch that browser profile yourself with `--remote-debugging-port 9223`. Firefox binds its Remote Agent to loopback by default. The plugin accepts only `ws://127.0.0.1:PORT/session`, and verifies a random marker in the selected extension tab before associating it with a BiDi context. Matching URLs alone cannot claim a tab. A wrong profile, missing port, or unavailable agent produces an actionable setup error. Configuration does not restart or terminate an occupied browser.
+Firefox binds its Remote Agent to loopback by default. The plugin accepts only `ws://127.0.0.1:PORT/session`, and verifies a random marker in the selected extension tab before associating it with a BiDi context. Matching URLs alone cannot claim a tab. A wrong profile, missing port, or unavailable agent produces an actionable setup prompt (or a 1-click restart button in the extension popup). Manual `configure` does not restart or terminate an occupied browser unless you explicitly trigger `firefox launch --restart` or click the popup restart button.
 
 The remote port is a local automation boundary. Other local programs can connect to it; use a dedicated profile when appropriate and close that browser when finished. Do not expose the port or use remote host flags. [Mozilla Remote Agent security](https://firefox-source-docs.mozilla.org/remote/Security.html).
 

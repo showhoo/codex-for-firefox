@@ -61,6 +61,9 @@ function registerProfile(profile: ProfileHello) {
   state.profile = { ...registration, uploadConsentVersion: profile.uploadConsentVersion };
   activeProfileId = profile.profileId;
   memoryStore?.profiles.register(profile);
+  if (/Firefox|LibreWolf/i.test(registration.browserName ?? "")) {
+    void firefoxHost.autoSyncProfile(registration.profileId).catch(() => {});
+  }
 }
 
 let memoryStore: MemoryStore | null = null;
@@ -226,16 +229,18 @@ function shutdownHost(reason: string|undefined, exitCode = 0) {
   shutdownStarted = true;
   hostActivity.close();
   log(reason ?? "Native host shutting down");
+  const firefoxClosed = Promise.resolve(firefoxHost.close()).catch(() => {});
   relay.flushMemory();
   memoryStore?.close();
   cleanupProfileRegistration();
   relay.shutdown(reason);
   server.close(async () => {
-    await firefoxHost.close();
+    await firefoxClosed;
     cleanupSocketPath();
     process.exit(exitCode);
   });
-  const forceExit = setTimeout(() => {
+  const forceExit = setTimeout(async () => {
+    await firefoxClosed;
     cleanupSocketPath();
     process.exit(exitCode);
   }, 2000);

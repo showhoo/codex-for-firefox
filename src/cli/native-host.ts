@@ -19,6 +19,7 @@ import { browserIds,BROWSERS,browserUserDataRoot,installedBrowsers,nativeMessagi
 
 const HOST_NAME = PRODUCT.nativeHost;
 export const FIREFOX_EXTENSION_ID = PRODUCT.firefoxExtensionId;
+const FIREFOX_EXTENSION_IDS = [PRODUCT.firefoxExtensionId, PRODUCT.firefoxSelfHostedExtensionId] as const;
 export { HOST_NAME };
 function usage() {
   console.error("Usage: node scripts/install-native-host.js [--auto] [--extension-id <id> ...] [--browsers chrome,edge,brave,chromium|all] [--host-path <executable>]");
@@ -156,7 +157,7 @@ function writeManifest({ browser, extensionIds, hostPath, targetDir }: { browser
     description: "Codex for Firefox browser native messaging host",
     path: hostPath,
     type: "stdio",
-    ...(BROWSERS[browser]?.engine === "gecko" ? { allowed_extensions: [FIREFOX_EXTENSION_ID] } : { allowed_origins: extensionIds.map((extensionId: string) => `chrome-extension://${extensionId}/`) }),
+    ...(BROWSERS[browser]?.engine === "gecko" ? { allowed_extensions: [...FIREFOX_EXTENSION_IDS] } : { allowed_origins: extensionIds.map((extensionId: string) => `chrome-extension://${extensionId}/`) }),
   };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
   return manifestPath;
@@ -176,7 +177,7 @@ export function planNativeHosts(targetDir = runtimeDir()) {
     const id = BROWSERS[browser]?.engine === "gecko" ? "firefox" : browser;
     const filePath = process.platform === "win32" ? path.join(targetDir, `${HOST_NAME}.${id}.json`) : path.join(nativeMessagingDir(browser) ?? targetDir, `${HOST_NAME}.json`);
     if (seen.has(filePath)) continue; seen.add(filePath);
-    add(filePath, JSON.stringify({ name: HOST_NAME, description: "Codex for Firefox native messaging host", path: hostPath, type: "stdio", ...(BROWSERS[browser]?.engine === "gecko" ? { allowed_extensions: [FIREFOX_EXTENSION_ID] } : { allowed_origins: ids.map(value => `chrome-extension://${value}/`) }) }, null, 2) + "\n");
+    add(filePath, JSON.stringify({ name: HOST_NAME, description: "Codex for Firefox native messaging host", path: hostPath, type: "stdio", ...(BROWSERS[browser]?.engine === "gecko" ? { allowed_extensions: [...FIREFOX_EXTENSION_IDS] } : { allowed_origins: ids.map(value => `chrome-extension://${value}/`) }) }, null, 2) + "\n");
     if (process.platform === "win32") registry.push({ key: requiredRegistryKey(browser), before: registryManifestPath(browser), after: filePath });
   }
   return { changes, registry, hostPath, warnings: runtime.warning ? [runtime.warning] : [] as string[] };
@@ -262,7 +263,7 @@ function installWindowsRegistry(browser: string, manifestPath: string) {
 // preferences, and the recorded config may predate an extension. Narrowing to
 // whichever source answered first would silently lock out a working extension.
 export function resolveExtensionIds({ browser, extensionIds = [], noDetection = false, targetDir = runtimeDir() }: { browser: string; extensionIds?: string[]; noDetection?: boolean; targetDir?: string }) {
-  if (BROWSERS[browser]?.engine === "gecko") return { extensionIds: [FIREFOX_EXTENSION_ID], source: "stable Firefox add-on ID" };
+  if (BROWSERS[browser]?.engine === "gecko") return { extensionIds: [...FIREFOX_EXTENSION_IDS], source: "stable Firefox add-on IDs" };
   if (extensionIds.length > 0) return { extensionIds, source: "argument" };
   const ids = new Set<string>();
   const sources = [];

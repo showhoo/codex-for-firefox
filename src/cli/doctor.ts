@@ -47,7 +47,7 @@ export async function runDoctor({ json = false, repairRuntime = false } = {}) {
   for (const profile of readProfileRegistrations().filter(item => /Firefox|LibreWolf/i.test(item.browserName ?? ""))) {
     try {
       const health = await firefoxHealth(profile.profileId);
-      checks.push(check("firefox-remote-agent", health.configured && health.reachable, health));
+      checks.push(check("firefox-remote-agent", (health.configured && health.reachable) || Boolean(health.autoDiscoveredPort), health));
     } catch (error) { checks.push(check("firefox-remote-agent", false, { profileId: profile.profileId, message: errorMessage(error) })); }
   }
   const skillHealth = inspectHarnessSkills();

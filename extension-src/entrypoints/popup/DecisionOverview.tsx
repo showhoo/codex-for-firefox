@@ -8,7 +8,7 @@ import UsageTrend from "./UsageTrend";
 
 const service = (route: string) => decisionServiceLabel(route) ?? t("usageUnattributed");
 const model = decisionFamilyLabel;
-const label = (row: Pick<UsageProvider, "route" | "provider">) => service(row.route) + (model(row.provider) ? " · " + model(row.provider) : "");
+const label = (row: Pick<UsageProvider, "route" | "provider">) => service(row.route) + (model(row.provider) ? " — " + model(row.provider) : "");
 export default function DecisionOverview({ expanded = false, available = true }: { expanded?: boolean; available?: boolean }) {
   const [status, setStatus] = useState<DecisionSettings | null>(null);
   const [error, setError] = useState("");
@@ -33,7 +33,7 @@ export default function DecisionOverview({ expanded = false, available = true }:
   return <section className="decision-overview" aria-labelledby="decision-usage-heading">
     <div className="usage-filters">
       <label><span className="visually-hidden">{t("usageProvider")}</span><select disabled={!available} aria-label={t("usageProvider")} value={provider} onChange={event => { setLoading(true); setProvider(event.target.value); }}>
-        <option value="current">{t("usageCurrentProvider")}{status ? " · " + label(status) : ""}</option>
+        <option value="current">{t("usageCurrentProvider")}{status ? " — " + label(status) : ""}</option>
         <option value="all">{t("usageAllProviders")}</option>
         {(status?.usage?.providers ?? []).map(row => <option key={row.id} value={row.id}>{label(row)}</option>)}
       </select></label>
@@ -52,7 +52,7 @@ export default function DecisionOverview({ expanded = false, available = true }:
     {usage?.providers && <div className="usage-comparison"><h3>{t("usageServices")}</h3><table><thead><tr><th>{t("usageProvider")}</th><th>{t("calls")}</th><th>{t("usageInput")}</th><th>{t("usageOutput")}</th></tr></thead><tbody>
       {usage.providers.map(row => <tr key={row.id} className={usage.selectedProvider === row.id ? "is-selected" : ""}><th scope="row"><button type="button" onClick={() => { setLoading(true); setProvider(row.id); }}>{service(row.route)}{model(row.provider) && <small>{model(row.provider)}</small>}</button></th><td>{number(row.calls)}</td><td>{number(row.inputTokens)}</td><td>{number(row.outputTokens)}</td></tr>)}
     </tbody></table></div>}
-    <p className="usage-footnote">{usage ? t("usageLocalHistory", [String(usage.tests), String(usage.usageReportedCalls), String(usage.calls)]) : t("loading")}{usage?.calls ? " · " + Math.round(usage.averageMs) + " ms" : ""}</p>
+    <p className="usage-footnote">{usage ? t("usageLocalHistory", [String(usage.tests), String(usage.usageReportedCalls), String(usage.calls)]) : t("loading")}{usage?.calls ? " (" + Math.round(usage.averageMs) + " ms)" : ""}</p>
     {usage && usage.costReportedCalls < usage.calls && <p className="usage-footnote">{t("usageAccountingIncomplete")}</p>}
     </div>}
     {expanded && efficiency && <details className="advanced-details"><summary>{t("usageSavingsGlobal")}</summary><p className="help-note">{t("efficiencyReport", [number(efficiency.skipped), number(efficiency.cacheHits), number(efficiency.coalesced), number(efficiency.budgetSkipped)])}</p></details>}

@@ -2,6 +2,7 @@ import { useEffect,useState } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
 import { applyLanguageOverride,t } from "../../i18n";
+import { downloadOneClickInstaller } from "../../setup-installer";
 import "./welcome.css";
 
 const setupCommand = "npx -y codex-for-firefox@latest setup --all";
@@ -21,6 +22,14 @@ function Welcome() {
   async function copySetup() {
     try { await navigator.clipboard.writeText(setupCommand); setFeedback(t("welcomeCopied")); }
     catch { setFeedback(t("welcomeCopyFailure")); }
+  }
+  function handleDownloadInstaller() {
+    try {
+      const result = downloadOneClickInstaller();
+      setFeedback(t(result.os === "windows" ? "installerDownloadedWin" : "installerDownloadedUnix", result.filename));
+    } catch {
+      setFeedback(t("installerDownloadFailed"));
+    }
   }
   async function toggleUpdates(value: boolean) {
     const previous = showUpdates;
@@ -52,6 +61,7 @@ function Welcome() {
       <a className="text-link" href={`https://github.com/showhoo/codex-for-firefox/releases#v${version}`} target="_blank" rel="noreferrer">{t("readNotes")}</a>
     </section> : <section aria-labelledby="setup-title">
       <h2 id="setup-title">{t("connectAgent")}</h2>
+      <div className="installer-cta"><button type="button" className="primary" onClick={handleDownloadInstaller}>{t("oneClickInstall")}</button><span>{t("oneClickInstallHint")}</span></div>
       <p>{t("runTerminal")}</p>
       <div className="command"><code>{setupCommand}</code><button onClick={() => void copySetup()}>{t("copyCommand")}</button></div>
       <p className="hint">{t("reopenAgent")}</p>

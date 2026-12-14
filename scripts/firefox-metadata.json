@@ -13,11 +13,11 @@
   ],
   "name": {
     "en-US": "Codex for Firefox",
-    "zh-CN": "Codex for Firefox — AI 浏览器代理",
-    "es-ES": "Codex for Firefox — Agente IA y MCP",
-    "fr": "Codex for Firefox — Agent IA & MCP",
-    "pt-BR": "Codex for Firefox — Agente IA e MCP",
-    "ru": "Codex for Firefox — ИИ и MCP агент"
+    "zh-CN": "Codex AI 浏览器代理 for Firefox",
+    "es-ES": "Codex Agente IA for Firefox",
+    "fr": "Codex Agent IA for Firefox",
+    "pt-BR": "Codex Agente IA for Firefox",
+    "ru": "Codex ИИ агент for Firefox"
   },
   "summary": {
     "en-US": "Connect Codex, Claude Code, OpenCode and MCP agents to Firefox. Local browser automation, page search, form filling and screenshots — open source, zero telemetry.",

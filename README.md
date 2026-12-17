@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/logo.svg" width="112" alt="Codex for Firefox"></p>
 <h1 align="center">Codex for Firefox</h1>
 
-<p align="center"><a href="https://tiwa.si/"><b>tiwa.si</b></a> · <a href="https://www.npmjs.com/package/codex-for-firefox">npm</a></p>
+<p align="center"><a href="https://isot.si/"><b>isot.si</b></a> · <a href="https://www.npmjs.com/package/codex-for-firefox">npm</a></p>
 
 > Other languages: [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [中文（简体）](README.zh-CN.md)
 
@@ -68,7 +68,7 @@ Then load the Firefox build and restart your coding agent:
 - `dist-extension/codex-for-firefox-*-firefox.xpi` from a checkout, or
 - `about:debugging` → Load Temporary Add-on → `dist/extension-firefox/manifest.json`
 
-Pick the browser profile shown in the extension panel. Project home: **[tiwa.si](https://tiwa.si/)**.
+Pick the browser profile shown in the extension panel. Project home: **[isot.si](https://isot.si/)**.
 
 ## Install from a checkout
 
@@ -115,18 +115,18 @@ Bugs and questions: [Issues](https://github.com/showhoo/codex-for-firefox/issues
 
 ## License and attribution
 
-Copyright (c) 2026 [Tiwa Labs (tiwa.si)](https://tiwa.si/) (Codex for Firefox). This fork retains and respects the upstream copyright of Quindart's `opencode-chromium` (MIT). Harness icons in `extension-src/public/images/harness/` identify compatible third-party products and remain the trademarks of their owners (see their [NOTICE](extension-src/public/images/harness/NOTICE.md)).
+Copyright (c) 2026 [isot.si](https://isot.si/) (Codex for Firefox). This fork retains and respects the upstream copyright of Quindart's `opencode-chromium` (MIT). Harness icons in `extension-src/public/images/harness/` identify compatible third-party products and remain the trademarks of their owners (see their [NOTICE](extension-src/public/images/harness/NOTICE.md)).
 
 ## Sponsor
 
-Codex for Firefox is built and maintained by [Tiwa Labs (tiwa.si)](https://tiwa.si/).
+Codex for Firefox is built and maintained by [isot.si](https://isot.si/).
 
 <p>
-  <a href="https://tiwa.si/">
+  <a href="https://isot.si/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://tiwa.si/assets/brand/badge-maintained-dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="https://tiwa.si/assets/brand/badge-maintained-light.svg">
-      <img alt="Maintained by tiwa.si" src="https://tiwa.si/assets/brand/badge-maintained-dark.svg" height="28">
+      <source media="(prefers-color-scheme: dark)" srcset="https://isot.si/assets/brand/badge-maintained-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://isot.si/assets/brand/badge-maintained-light.svg">
+      <img alt="Powered by isot.si" src="https://isot.si/assets/brand/badge-maintained-dark.svg" height="28">
     </picture>
   </a>
 </p>

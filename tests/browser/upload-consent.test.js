@@ -66,12 +66,15 @@ test("only the extension popup can opt in, and opting out restores consent", asy
   const f = fixture();
   const sender = { id: "extension", url: "chrome-extension://extension/popup.html" };
   assert.equal((await f.consent.message({ type: "GET_UPLOAD_SETTINGS" }, sender)).allowWithoutConfirmation, false);
+  assert.deepEqual(await f.consent.policy(), { version: 1, allowWithoutConfirmation: false });
   await assert.rejects(f.consent.message({ type: "SET_UPLOAD_SETTINGS", allowWithoutConfirmation: true }, { id: "extension", url: "https://example.test" }));
   await f.consent.message({ type: "SET_UPLOAD_SETTINGS", allowWithoutConfirmation: true }, sender);
+  assert.deepEqual(await f.consent.policy(), { version: 1, allowWithoutConfirmation: true });
   assert.deepEqual(await f.consent.withFiles(["photo.png"], "https://example.test", async files => files), ["approved-copy.png"]);
   assert.equal(f.calls.some(call => call[0] === "close"), false);
   await f.consent.message({ type: "SET_UPLOAD_SETTINGS", allowWithoutConfirmation: false }, sender);
   assert.equal((await f.consent.message({ type: "GET_UPLOAD_SETTINGS" }, sender)).allowWithoutConfirmation, false);
+  assert.deepEqual(await f.consent.policy(), { version: 1, allowWithoutConfirmation: false });
 });
 test("CDP uploads and file drags cannot bypass consent; navigation and picker bypasses fail", async () => {
   for (const method of ["DOM.setFileInputFiles", "Input.dispatchDragEvent"]) {

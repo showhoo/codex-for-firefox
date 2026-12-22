@@ -15,7 +15,7 @@ const TOOL_ACTIONS: Partial<Record<CursorAction, string[]>> = {
     "browser_selected_profile", "browser_status", "browser_capabilities", "browser_history", "browser_console_logs",
     "browser_network_events", "browser_download_events", "browser_clear_events", "browser_clear_download_events",
     "browser_dialog_events", "browser_locator_count", "browser_locator_text", "browser_clipboard_read_text",
-    "browser_enable_inspection", "browser_cdp"],
+    "browser_enable_inspection", "browser_cdp", "browser_upload_policy"],
   click: ["browser_click", "browser_double_click", "browser_dom_click", "browser_locator_click"],
   drag: ["browser_drag"],
   scroll: ["browser_scroll"],

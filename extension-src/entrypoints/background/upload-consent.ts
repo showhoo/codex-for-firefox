@@ -35,6 +35,13 @@ export function createUploadConsent({ chrome, describe, snapshot, release, timeo
   });
   return {
     idle() { return pending.size === 0; },
+    async policy() {
+      const settings = await chrome.storage.local.get(SETTINGS_KEY);
+      return {
+        version: 1,
+        allowWithoutConfirmation: record(settings[SETTINGS_KEY]).allowWithoutConfirmation === true,
+      };
+    },
     async withFiles<T>(files: string[], destination: string, upload: (files: string[]) => Promise<T>, tabId?: number): Promise<T> {
       const info = await describe(files);
       let retained = false;

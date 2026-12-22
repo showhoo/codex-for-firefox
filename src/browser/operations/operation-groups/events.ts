@@ -135,6 +135,18 @@ browser_console_logs: tool({
           return stringify({ profiles: results });
         },
       }),
+      browser_upload_policy: tool({
+        description: "Read the selected browser extension's upload confirmation policy.",
+        args: {},
+        async execute(_args, context) {
+          const profileId = await resolveSessionProfileId(context);
+          const policy = await extensionRequest(context, "uploadPolicy", { profile_id: profileId }).catch(() => null);
+          return stringify({
+            version: typeof policy?.version === "number" ? policy.version : null,
+            allowWithoutConfirmation: policy?.version === 1 && policy?.allowWithoutConfirmation === true,
+          });
+        },
+      }),
       browser_trace_record: tool({
         description: "Record a CDP performance trace for a controlled tab and return computed insights.",
         args: {

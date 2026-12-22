@@ -58,7 +58,7 @@ rpc.register("attach", async (params) => {
 });
 rpc.register("detach", async (params) => detachTab(tabIdFromParams(params)));
 rpc.register("executeCdp", executeCdp);
-rpc.register("uploadPolicy", async () => ({ version: 1 }));
+rpc.register("uploadPolicy", async () => uploadConsent.policy());
 rpc.register("inputGesture", executeInputGesture);
 rpc.register("activateTab", async (params) => {
     const tabId = tabIdFromParams(params);

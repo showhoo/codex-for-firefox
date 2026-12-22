@@ -18,7 +18,8 @@ export const extensionResultSchemas = {
   getTab: browserTabSchema, createTab: browserTabSchema, claimUserTab: browserTabSchema, getSelectedTab: browserTabSchema.nullable(),
   getTabs: z.looseObject({ tabs: z.array(browserTabSchema) }), getUserTabs: z.looseObject({ tabs: z.array(browserTabSchema) }),
   getEvents: eventResponseSchema, getCdpEvents: eventResponseSchema,
-  "trace.collect": z.looseObject({ complete: z.boolean(), chunks: z.array(z.string()), eventCount: z.number(), chunkCount: z.number(), overflowed: z.boolean().optional() }), uploadPolicy: z.looseObject({ version: z.number() }),
+  "trace.collect": z.looseObject({ complete: z.boolean(), chunks: z.array(z.string()), eventCount: z.number(), chunkCount: z.number(), overflowed: z.boolean().optional() }),
+  uploadPolicy: z.looseObject({ version: z.number(), allowWithoutConfirmation: z.boolean().optional() }),
 };
 export type ExtensionMethod = keyof typeof extensionResultSchemas;
 export type ExtensionResult<K extends string> = K extends ExtensionMethod ? z.output<typeof extensionResultSchemas[K]> : Record<string, unknown>;

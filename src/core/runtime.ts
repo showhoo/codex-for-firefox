@@ -39,9 +39,18 @@ export class AgentBrowserRuntime extends RuntimeMemory {
       }
       validateSteps(request.steps);
       await this.validateCapabilitySteps(request.steps);
-      const reasons = requiresApproval(request.steps);
-      if (reasons.length > 0 && !approved) return this.approvalResult(request, sessionId, reasons);
+      let reasons = requiresApproval(request.steps);
       const session = this.getSession(sessionId);
+      if (!approved && reasons.includes("upload")) {
+        const policy: Record<string, unknown> = await this.selectProfile(session, request.profile)
+          .then(() => this.invoke("browser_upload_policy", {}, sessionId))
+          .then(value => record(value))
+          .catch(() => ({}));
+        if (policy.version === 1 && policy.allowWithoutConfirmation === true) {
+          reasons = reasons.filter(reason => reason !== "upload");
+        }
+      }
+      if (reasons.length > 0 && !approved) return this.approvalResult(request, sessionId, reasons);
       if (request.inputMode) session.inputMode = request.inputMode;
       if (request.cursor !== undefined) session.cursor = request.cursor;
       await this.selectProfile(session, request.profile);

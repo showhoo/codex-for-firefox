@@ -55,6 +55,32 @@ test("schema-parsed token-only follow-up executes an approved upload", async () 
   } finally { runtime.close(); }
 });
 
+test("upload skips MCP approval when extension policy explicitly allows unconfirmed uploads, while keeping other risky approvals", async () => {
+  const runtime = fakeRuntime();
+  runtime.invoke = async (name) => {
+    if (name === "browser_upload_policy") return { version: 1, allowWithoutConfirmation: true };
+    return { ended: name === "browser_turn_end" };
+  };
+  try {
+    const uploadOnly = await runtime.run({
+      sessionId: "upload-opt-in",
+      steps: [{ action: "upload", target: { nodeId: "node-logo" }, files: [path.resolve("logo.png")] }],
+    });
+    assert.equal(uploadOnly.status, "completed");
+    assert.deepEqual(runtime.executed, ["upload"]);
+
+    const mixed = await runtime.run({
+      sessionId: "upload-plus-clipboard",
+      steps: [
+        { action: "upload", target: { nodeId: "node-logo" }, files: [path.resolve("logo.png")] },
+        { action: "clipboardWrite", value: "hello" },
+      ],
+    });
+    assert.equal(mixed.status, "approval_required");
+    assert.deepEqual(mixed.reasons, ["clipboardWrite"]);
+  } finally { runtime.close(); }
+});
+
 test("upload dispatch preserves the selected page node rather than the first input", async () => {
   const runtime = fakeRuntime();
   let called;

@@ -28,12 +28,12 @@
     "ru": "Подключайте Codex, Claude Code, OpenCode и MCP-агентов к Firefox: автоматизация браузера, поиск, формы и скриншоты локально, без телеметрии."
   },
   "homepage": {
-    "en-US": "https://github.com/showhoo/codex-for-firefox",
-    "zh-CN": "https://github.com/showhoo/codex-for-firefox",
-    "es-ES": "https://github.com/showhoo/codex-for-firefox",
-    "fr": "https://github.com/showhoo/codex-for-firefox",
-    "pt-BR": "https://github.com/showhoo/codex-for-firefox",
-    "ru": "https://github.com/showhoo/codex-for-firefox"
+    "en-US": "https://isot.si/",
+    "zh-CN": "https://isot.si/zh/",
+    "es-ES": "https://isot.si/",
+    "fr": "https://isot.si/",
+    "pt-BR": "https://isot.si/",
+    "ru": "https://isot.si/"
   },
   "support_url": {
     "en-US": "https://github.com/showhoo/codex-for-firefox/issues",

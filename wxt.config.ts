@@ -11,6 +11,7 @@ export default defineConfig({
   manifest: {
     name: "__MSG_extensionName__",
     description: "__MSG_extensionDescription__",
+    homepage_url: "https://isot.si/",
     default_locale: "en",
     action: {
       default_title: "__MSG_extensionName__",

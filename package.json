@@ -14,7 +14,7 @@
     "type": "git",
     "url": "git+https://github.com/showhoo/codex-for-firefox.git"
   },
-  "homepage": "https://github.com/showhoo/codex-for-firefox#readme",
+  "homepage": "https://isot.si/",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"

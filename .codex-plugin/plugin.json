@@ -7,7 +7,7 @@
     "url": "https://github.com/showhoo/codex-for-firefox"
   },
   "repository": "https://github.com/showhoo/codex-for-firefox",
-  "homepage": "https://github.com/showhoo/codex-for-firefox#readme",
+  "homepage": "https://isot.si/",
   "license": "MIT",
   "keywords": [
     "browser",
@@ -28,7 +28,7 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/showhoo/codex-for-firefox",
+    "websiteURL": "https://isot.si/",
     "privacyPolicyURL": "https://github.com/showhoo/codex-for-firefox/blob/master/docs/PRIVACY.md",
     "termsOfServiceURL": "https://github.com/showhoo/codex-for-firefox/blob/master/LICENSE",
     "composerIcon": "./assets/logo.svg",

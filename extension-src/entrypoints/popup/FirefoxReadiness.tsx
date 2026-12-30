@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "wxt/browser";
 import { t } from "../../i18n";
 import { sendMessage, type NativeStatus } from "./api";
@@ -21,6 +21,7 @@ export default function FirefoxReadiness({ status }: { status: NativeStatus }): 
   const [firefoxStatus, setFirefoxStatus] = useState<FirefoxStatus | null>(null);
   const [restarting, setRestarting] = useState(false);
   const [restartFeedback, setRestartFeedback] = useState("");
+  const pollingRef = useRef(false);
 
   const checkHostPermission = useCallback(async () => {
     if (!isFirefox || typeof browser.permissions?.contains !== "function") return;
@@ -33,12 +34,15 @@ export default function FirefoxReadiness({ status }: { status: NativeStatus }): 
   }, [isFirefox]);
 
   const refreshFirefoxStatus = useCallback(async () => {
-    if (!isFirefox || status.state !== "connected") return;
+    if (!isFirefox || status.state !== "connected" || pollingRef.current) return;
+    pollingRef.current = true;
     try {
       const response = await sendMessage<{ result?: FirefoxStatus }>({ type: "GET_FIREFOX_STATUS" });
-      setFirefoxStatus(response?.result ?? null);
+      if (response?.result) setFirefoxStatus(response.result);
     } catch {
-      setFirefoxStatus(null);
+      /* Preserve last known status across transient startup timeouts. */
+    } finally {
+      pollingRef.current = false;
     }
   }, [isFirefox, status.state]);
 
@@ -55,10 +59,11 @@ export default function FirefoxReadiness({ status }: { status: NativeStatus }): 
   }, [isFirefox, refreshFirefoxStatus, status.state]);
 
   useEffect(() => {
-    if (!isFirefox || status.state !== "connected" || firefoxStatus?.launchRequired !== true) return undefined;
-    const timer = window.setInterval(() => void refreshFirefoxStatus(), 3000);
+    if (!isFirefox || status.state !== "connected" || restarting) return undefined;
+    if (firefoxStatus !== null && firefoxStatus.launchRequired !== true) return undefined;
+    const timer = window.setInterval(() => void refreshFirefoxStatus(), 1500);
     return () => window.clearInterval(timer);
-  }, [firefoxStatus?.launchRequired, isFirefox, refreshFirefoxStatus, status.state]);
+  }, [firefoxStatus, isFirefox, refreshFirefoxStatus, restarting, status.state]);
 
   if (!isFirefox) return null;
   const needsPermission = hostPermGranted === false;

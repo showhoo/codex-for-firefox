@@ -3,7 +3,7 @@ import WebSocket from "ws";
 import { beforeDeadline } from "../../../src/shared/deadline.ts";
 import type { ProfileRegistration } from "../../../src/shared/profile-registry.ts";
 import { isRecord,record } from "../../../src/shared/values.ts";
-import { DEFAULT_FIREFOX_REMOTE_PORT,discoverFirefoxCandidatePorts,filterBidiPorts,firefoxConfigPath,inspectParentFirefoxProcess,persistFirefoxEndpoint,readConfiguredEndpoint,readPersistedBidiSessionId,validateEndpoint,writePersistedBidiSessionId,type ParentFirefoxProcess } from "./discovery.ts";
+import { DEFAULT_FIREFOX_REMOTE_PORT,discoverFirefoxCandidatePorts,discoverFirefoxFastPorts,filterBidiPorts,firefoxConfigPath,inspectParentFirefoxProcess,persistFirefoxEndpoint,readConfiguredEndpoint,readPersistedBidiSessionId,validateEndpoint,warmProcessEntriesCache,writePersistedBidiSessionId,type ParentFirefoxProcess } from "./discovery.ts";
 import { resolveFirefoxFrame,translateFirefoxPoint,verifyFirefoxContext } from "./frame-operations.ts";
 import { bridgedFrameTree } from "./frames.ts";
 import type { BidiParams,BidiSend } from "./protocol.ts";
@@ -379,9 +379,11 @@ export function createFirefoxHost({
     if (!backend || endpoint !== targetEndpoint) { await backend?.close(); endpoint = targetEndpoint; backend = createBackend({ endpoint, onEvent }); }
     return backend;
   };
+  const customDiscovery = discoverPorts !== discoverFirefoxCandidatePorts || inspectParent !== inspectParentFirefoxProcess;
   const autoSyncProfile = async (profileId: string): Promise<{ synced: boolean; endpoint: string | null }> => {
     const configured = readConfigured(profileId);
     if (configured && (await probePorts([endpointPort(configured)])).length > 0) return { synced: false, endpoint: configured };
+    if (!customDiscovery) await warmProcessEntriesCache();
     const parent = inspectParent();
     if (parent?.port && (await probePorts([parent.port])).length > 0) {
       const next = endpointForPort(parent.port);
@@ -399,11 +401,21 @@ export function createFirefoxHost({
     if (method === "firefox.status") {
       let activeConfigured = readConfigured(profile.profileId);
       let configuredReachable = activeConfigured ? (await probePorts([endpointPort(activeConfigured)])).length > 0 : false;
-      if (!configuredReachable) {
-        const synced = await autoSyncProfile(profile.profileId);
-        if (synced.endpoint) { activeConfigured = synced.endpoint; configuredReachable = true; }
+      if (configuredReachable && activeConfigured) {
+        return { ready: true, configured: true, endpoint: activeConfigured, detectedPort: endpointPort(activeConfigured), launchRequired: false, defaultPort: DEFAULT_FIREFOX_REMOTE_PORT, browserName: profile.browserName ?? "Firefox" };
       }
-      const reachableCandidates = await probePorts(discoverPorts());
+      if (!customDiscovery) {
+        const configuredPort = activeConfigured ? endpointPort(activeConfigured) : null;
+        const fastPorts = discoverFirefoxFastPorts().filter(port => port !== configuredPort);
+        const reachableFast = fastPorts.length > 0 ? await probePorts(fastPorts) : [];
+        if (reachableFast[0] !== undefined) {
+          return { ready: true, configured: Boolean(activeConfigured), endpoint: endpointForPort(reachableFast[0]), detectedPort: reachableFast[0], launchRequired: false, defaultPort: DEFAULT_FIREFOX_REMOTE_PORT, browserName: profile.browserName ?? "Firefox" };
+        }
+        await warmProcessEntriesCache();
+      }
+      const synced = await autoSyncProfile(profile.profileId);
+      if (synced.endpoint) { activeConfigured = synced.endpoint; configuredReachable = true; }
+      const reachableCandidates = configuredReachable ? [endpointPort(activeConfigured!)] : await probePorts(discoverPorts());
       return {
         ready: configuredReachable || reachableCandidates.length > 0,
         configured: Boolean(activeConfigured),
@@ -415,6 +427,7 @@ export function createFirefoxHost({
       };
     }
     if (method === "firefox.relaunch") {
+      if (!customDiscovery && relaunchFirefox === relaunchFirefoxWithRemoteDebugging) await warmProcessEntriesCache();
       const port = params.port === undefined ? DEFAULT_FIREFOX_REMOTE_PORT : number(params.port, "port");
       return relaunchFirefox({ port, browserName: profile.browserName ?? "Firefox" });
     }

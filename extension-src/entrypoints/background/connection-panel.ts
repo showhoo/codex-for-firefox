@@ -15,21 +15,21 @@ export async function connectionPanelMessage(message: { type: string; params?: R
     const cached = capabilityCache.get(dependencies.rpc);
     if (generation !== undefined && cached && cached.generation === generation) return cached.value;
     try {
-      const value = await dependencies.rpc.request("control.capabilities", {}, { timeoutMs: 1500 }) as Capabilities;
+      const value = await dependencies.rpc.request("control.capabilities", {}, { timeoutMs: 1500, observer: true }) as Capabilities;
       // A reconnect during the request makes the answer belong to a stale connection.
       if (generation !== undefined && dependencies.rpc.connectionGeneration() === generation) capabilityCache.set(dependencies.rpc, { generation, value });
       return value;
     } catch { return null; }
   };
   if (message.type === "GET_HARNESS_CONNECTIONS") {
-    const snapshot = await dependencies.rpc.request("connections.list", {}, { timeoutMs: 2500 });
+    const snapshot = await dependencies.rpc.request("connections.list", {}, { timeoutMs: 2500, observer: true });
     const supported = await capabilities();
     return supported?.protocolVersion === 2 && snapshot && typeof snapshot === "object" ? { ...snapshot, controllerSupported: true } : snapshot;
   }
   if (message.type === "GET_RUNTIME_UPDATES") {
     const supported = await capabilities();
-    if (supported?.protocolVersion === 2) return dependencies.rpc.request("control.status", {}, { timeoutMs: 2500 });
-    const legacy = await dependencies.rpc.request("runtime.updateStatus", {}, { timeoutMs: 2500 }).catch(() => null);
+    if (supported?.protocolVersion === 2) return dependencies.rpc.request("control.status", {}, { timeoutMs: 2500, observer: true });
+    const legacy = await dependencies.rpc.request("runtime.updateStatus", {}, { timeoutMs: 2500, observer: true }).catch(() => null);
     return { ...(legacy && typeof legacy === "object" ? legacy : {}),supported: false,controllerSupported: false,state: "bridge_required",
       reason: `Run ${runtimeSetupCommand} once to enable updates from the extension. Your current runtime remains available.` };
   }
@@ -47,14 +47,14 @@ export async function connectionPanelMessage(message: { type: string; params?: R
   if (actions[message.type]) {
     const supported = await capabilities();
     if (!supported) return { id: "legacy-controller",kind: message.type === "START_HARNESS_RECONNECT" ? "reconnect" : "diagnose",state: "blocked",code: "bridge_required",updatedAt: Date.now() };
-    return dependencies.rpc.request(actions[message.type]!, message.params ?? {}, { timeoutMs: 3000 });
+    return dependencies.rpc.request(actions[message.type]!, message.params ?? {}, { timeoutMs: 3000, observer: message.type === "GET_LOCAL_ACTION" });
   }
   if (message.type === "GET_FIREFOX_STATUS") {
-    return dependencies.rpc.request("firefox.status", {}, { timeoutMs: 2500 });
+    return dependencies.rpc.request("firefox.status", {}, { timeoutMs: 6000, observer: true });
   }
   if (!dependencies.idle() || !dependencies.rpc.idle()) throw new Error("Finish browser work before reconnecting. Your tabs and provider keys will stay saved.");
   if (message.type === "RELAUNCH_FIREFOX_DEBUG") {
-    return dependencies.rpc.request("firefox.relaunch", message.params ?? {}, { timeoutMs: 5000 });
+    return dependencies.rpc.request("firefox.relaunch", message.params ?? {}, { timeoutMs: 15000 });
   }
   if (message.type === "RECONNECT_NATIVE_HOST") { dependencies.rpc.reconnect(); return { reconnecting: true }; }
   if (message.type === "DISCONNECT_HARNESS") return dependencies.rpc.request("connections.disconnect", { id: message.params?.id }, { timeoutMs: 2500 });

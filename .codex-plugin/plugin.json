@@ -1,6 +1,6 @@
 {
   "name": "codex-browser-plugin",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "Automate Firefox through named profiles with four compact browser tools.",
   "author": {
     "name": "Codex for Firefox contributors",

@@ -80,3 +80,46 @@ test("connection controls reject website callers and refuse reconnects during br
   await connectionPanelMessage({ type: "RECONNECT_NATIVE_HOST" }, { id: "fixture" }, { ...dependencies, idle: () => true });
   expect(reconnected).toBe(true);
 });
+
+test("read-only panel polling does not block Firefox relaunch while mutating RPCs still gate it", async () => {
+  const posted: Array<{ id: number; method: string }> = [];
+  let deliver: (message: unknown) => void = () => {};
+  const port = {
+    onMessage: { addListener(fn: typeof deliver) { deliver = fn; } },
+    onDisconnect: { addListener() {} },
+    postMessage(message: { id: number; method: string }) { posted.push(message); },
+    disconnect() {},
+  };
+  const rpc = new NativeRpc({
+    chrome: { runtime: { connectNative: () => port } } as any,
+    hostName: "fixture",
+    timeoutMs: 1000,
+    status() {},
+    connected() {},
+    disconnected() {},
+  });
+  rpc.connect();
+  const dependencies = { rpc, extensionId: "fixture", idle: () => true };
+
+  // Start read-only popup status poll + heartbeat and leave them in-flight.
+  const statusPromise = connectionPanelMessage({ type: "GET_FIREFOX_STATUS" }, { id: "fixture" }, dependencies);
+  const connectionsPromise = connectionPanelMessage({ type: "GET_HARNESS_CONNECTIONS" }, { id: "fixture" }, dependencies);
+  rpc.heartbeat();
+  expect(rpc.idle()).toBe(true);
+
+  // Clicking Restart Firefox must proceed immediately even while read-only polls are pending.
+  const relaunchPromise = connectionPanelMessage({ type: "RELAUNCH_FIREFOX_DEBUG" }, { id: "fixture" }, dependencies);
+  const relaunchMsg = posted.find(item => item.method === "firefox.relaunch");
+  expect(relaunchMsg).toBeDefined();
+  // Mutating request in-flight makes rpc.idle() false and blocks another relaunch/reconnect.
+  expect(rpc.idle()).toBe(false);
+  await expect(connectionPanelMessage({ type: "RECONNECT_NATIVE_HOST" }, { id: "fixture" }, dependencies)).rejects.toThrow("Finish browser work");
+
+  for (const item of posted) {
+    deliver({ id: item.id, result: item.method === "firefox.relaunch" ? { relaunching: true } : item.method === "connections.list" ? { clients: [] } : { ready: false, launchRequired: true } });
+  }
+  expect(await relaunchPromise).toEqual({ relaunching: true });
+  expect(await statusPromise).toEqual({ ready: false, launchRequired: true });
+  await connectionsPromise;
+  expect(rpc.idle()).toBe(true);
+});

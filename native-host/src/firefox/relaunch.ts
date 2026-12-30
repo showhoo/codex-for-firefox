@@ -16,12 +16,12 @@ function findOnPath(command: string): string | null {
   }
 }
 
-export function findFirefoxExecutable(browserName = "Firefox"): string | null {
+export function findFirefoxExecutable(browserName = "Firefox", parentExecutablePath?: string | null): string | null {
   const librewolf = /LibreWolf/i.test(browserName);
   const envOverride = librewolf ? process.env.CODEX_FIREFOX_LIBREWOLF_EXECUTABLE : process.env.CODEX_FIREFOX_FIREFOX_EXECUTABLE;
   if (envOverride && fs.existsSync(envOverride)) return path.resolve(envOverride);
 
-  const parentExe = inspectParentFirefoxProcess()?.executablePath;
+  const parentExe = parentExecutablePath !== undefined ? parentExecutablePath : inspectParentFirefoxProcess()?.executablePath;
   if (parentExe && fs.existsSync(parentExe)) return parentExe;
 
   const candidates: string[] = [];
@@ -57,7 +57,7 @@ export function buildWindowsDetachedWmiCommand(execPath: string, scriptPath: str
   ].join("; ");
 }
 
-function buildHelperScriptContent(cfg: {
+export function buildHelperScriptContent(cfg: {
   pids: number[];
   executablePath: string;
   port: number;
@@ -78,31 +78,34 @@ async function main() {
         try { execFileSync("osascript", ["-e", 'tell application "' + cfg.appName + '" to quit'], { stdio: "ignore", timeout: 3000 }); } catch {}
       } else if (cfg.platform === "win32") {
         for (const pid of pids) {
-          try { execFileSync("taskkill", ["/T", "/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 2500 }); }
+          // Omit /T during graceful close: multi-process Firefox has headless children
+          // that cannot receive WM_CLOSE, which causes "taskkill /T" to abort before closing the parent window.
+          try { execFileSync("taskkill", ["/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 2500 }); }
           catch {
-            try { execFileSync("powershell", ["-NoProfile", "-Command", "$p = Get-Process -Id " + Number(pid) + " -ErrorAction SilentlyContinue; if ($p) { $p.CloseMainWindow() | Out-Null }"], { stdio: "ignore", windowsHide: true, timeout: 2500 }); } catch {}
+            try { execFileSync("powershell", ["-NoProfile", "-Command", "$p = Get-Process -Id " + Number(pid) + " -ErrorAction SilentlyContinue; if ($p) { $p.CloseMainWindow() | Out-Null }"], { stdio: "ignore", windowsHide: true, timeout: 4000 }); } catch {}
           }
         }
       } else {
         for (const pid of pids) { try { process.kill(pid, "SIGTERM"); } catch {} }
       }
-      const deadline = Date.now() + 10000;
+      const gracefulWaitMs = cfg.platform === "win32" ? 4000 : 10000;
+      const deadline = Date.now() + gracefulWaitMs;
       while (Date.now() < deadline && pids.some(alive)) {
-        await new Promise(resolve => setTimeout(resolve, 250));
+        await new Promise(resolve => setTimeout(resolve, 150));
       }
       if (cfg.platform === "win32" && pids.some(alive)) {
         for (const pid of pids) {
           if (alive(pid)) {
-            try { execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 2500 }); } catch {}
+            try { execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 3000 }); } catch {}
           }
         }
         const forceDeadline = Date.now() + 4000;
         while (Date.now() < forceDeadline && pids.some(alive)) {
-          await new Promise(resolve => setTimeout(resolve, 200));
+          await new Promise(resolve => setTimeout(resolve, 150));
         }
       }
       if (cfg.platform === "win32") {
-        await new Promise(resolve => setTimeout(resolve, 800));
+        await new Promise(resolve => setTimeout(resolve, 500));
       }
     }
     const child = spawn(cfg.executablePath, ["--remote-debugging-port", String(cfg.port)], {
@@ -125,16 +128,14 @@ export function relaunchFirefoxWithRemoteDebugging(options: { port?: number; bro
     throw new Error("Choose a loopback port between 1024 and 65535");
   }
   const browserName = options.browserName ?? "Firefox";
-  const executablePath = findFirefoxExecutable(browserName);
+  const parent = options.parentPid === undefined ? inspectParentFirefoxProcess() : null;
+  const executablePath = findFirefoxExecutable(browserName, options.parentPid === undefined ? (parent?.executablePath ?? null) : undefined);
   if (!executablePath) {
     throw new Error(`Could not locate ${browserName} executable on this system`);
   }
   const pids = options.parentPid !== undefined
     ? (options.parentPid ? [options.parentPid] : [])
-    : (() => {
-      const parent = inspectParentFirefoxProcess()?.pid;
-      return parent ? [parent] : findRunningFirefoxMainPids(browserName);
-    })();
+    : (parent?.pid ? [parent.pid] : findRunningFirefoxMainPids(browserName, { bypassCache: true }));
   const appName = /LibreWolf/i.test(browserName) ? "LibreWolf" : "Firefox";
   const scriptPath = path.join(os.tmpdir(), `codex-firefox-relaunch-${randomUUID()}.cjs`);
   fs.writeFileSync(scriptPath, buildHelperScriptContent({ pids, executablePath, port, platform: process.platform, appName }), "utf8");
@@ -146,7 +147,7 @@ export function relaunchFirefoxWithRemoteDebugging(options: { port?: number; bro
       execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", wmiCmd], {
         stdio: "ignore",
         windowsHide: true,
-        timeout: 5000,
+        timeout: 8000,
       });
       launchedViaWmi = true;
     } catch {

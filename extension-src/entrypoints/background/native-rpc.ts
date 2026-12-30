@@ -7,6 +7,7 @@ interface Pending {
   resolve(result: unknown): void;
   reject(error: Error): void;
   timeout: ReturnType<typeof setTimeout>;
+  observer: boolean;
 }
 
 export interface RpcStatusPatch {
@@ -44,7 +45,14 @@ export class NativeRpc {
   register(method: string, handler: (params: CommandParams) => Promise<unknown>): void { this.#handlers.set(method, handler); }
   /** Increments whenever the native connection is torn down or re-established. */
   connectionGeneration(): number { return this.#generation; }
-  idle(): boolean { return this.#pending.size === 0 && this.#activeHandlers === 0; }
+  /** True when no browser-mutating requests or active command handlers are in flight. */
+  idle(): boolean {
+    if (this.#activeHandlers > 0) return false;
+    for (const pending of this.#pending.values()) {
+      if (!pending.observer) return false;
+    }
+    return true;
+  }
 
   #isMissingHostError(message: string | undefined): boolean {
     return Boolean(message && /no such native application|native messaging host not found|host not found|specified native messaging host/i.test(message));
@@ -89,6 +97,7 @@ export class NativeRpc {
     if (this.#reconnectTimer) clearTimeout(this.#reconnectTimer);
     this.#reconnectTimer = null;
     this.#markedConnected = false; this.#consecutiveFailures = 0; this.#generation++;
+    this.#rejectPending("Native host reconnecting");
     port?.disconnect();
     this.options.disconnected();
     this.options.status({ state: "reconnecting", nativeHostVersion: null, clientVersions: [], versionChecked: false });
@@ -99,12 +108,13 @@ export class NativeRpc {
     try { this.#post({ jsonrpc: "2.0", method, params }); } catch { this.connect(); }
   }
 
-  async request(method: string, params: object, options: { timeoutMs?: number } = {}): Promise<unknown> {
+  async request(method: string, params: object, options: { timeoutMs?: number; observer?: boolean } = {}): Promise<unknown> {
     const id = this.#nextId++;
     const timeoutMs = typeof options.timeoutMs === "number" && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : this.options.timeoutMs;
+    const observer = options.observer === true;
     const promise = new Promise<unknown>((resolve, reject) => {
       const timeout = setTimeout(() => { this.#pending.delete(id); reject(new Error(`Native host request timed out after ${timeoutMs}ms: ${method}`)); }, timeoutMs);
-      this.#pending.set(id, { resolve, reject, timeout });
+      this.#pending.set(id, { resolve, reject, timeout, observer });
     });
     try { this.#post({ jsonrpc: "2.0", method, params, id }); } catch (error) {
       const pending = this.#pending.get(id);
@@ -118,7 +128,7 @@ export class NativeRpc {
   heartbeat(): void {
     if (!this.#port) { this.connect(); return; }
     const port = this.#port;
-    void this.request("ping", { time: new Date().toISOString() }).catch(error => {
+    void this.request("ping", { time: new Date().toISOString() }, { observer: true }).catch(error => {
       if (this.#port !== port) return;
       this.#markedConnected = false; this.#generation++;
       this.options.status({ state: "disconnected", error: String(error instanceof Error ? error.message : error) });

@@ -79,7 +79,8 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, sendResponse) => {
             return false;
         }
         rpc.connect();
-        rpc.request(message.method, message.params ?? {}, { timeoutMs: 60000 })
+        const observer = message.method === "memory.profiles" || message.method === "memory.stats";
+        rpc.request(message.method, message.params ?? {}, { timeoutMs: 60000, observer })
             .then((result) => sendResponse({ ok: true, result }))
             .catch((error) => sendResponse({ ok: false, error: errorMessage(error) }));
         return true;
@@ -112,19 +113,19 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, sendResponse) => {
         const method = decisionMethods[message.type];
         if (!method)
             return false;
-        rpc.request(method, message.type === "TEST_DECISION_CONNECTION" ? { settings: message.settings, ...(message.apiKey ? { apiKey: message.apiKey } : {}) } : message.type === "SET_DECISION_SETTINGS" ? message.settings ?? {} : { usage: message.usage })
+        rpc.request(method, message.type === "TEST_DECISION_CONNECTION" ? { settings: message.settings, ...(message.apiKey ? { apiKey: message.apiKey } : {}) } : message.type === "SET_DECISION_SETTINGS" ? message.settings ?? {} : { usage: message.usage }, { observer: method === "decision.status" })
             .then((result) => sendResponse({ result }))
             .catch((error) => sendResponse({ error: errorMessage(error) }));
         return true;
     }
     if (message?.type === "GET_SEMANTIC_SETTINGS") {
-        rpc.request("semantic.status", {})
+        rpc.request("semantic.status", {}, { observer: true })
             .then((semantic) => sendResponse({ semantic: sanitizeSemanticForPopup(semantic) }))
             .catch((error) => sendResponse({ error: errorMessage(error) }));
         return true;
     }
     if (message?.type === "GET_SEMANTIC_DIAGNOSTICS") {
-        rpc.request("semantic.cacheDiagnostics", {})
+        rpc.request("semantic.cacheDiagnostics", {}, { observer: true })
             .then((diagnostics) => sendResponse({ diagnostics }))
             .catch((error) => sendResponse({ error: errorMessage(error) }));
         return true;

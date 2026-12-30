@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
@@ -7,6 +7,7 @@ import path from "node:path";
 
 export const DEFAULT_FIREFOX_REMOTE_PORT = 9223;
 export const FALLBACK_FIREFOX_PORTS = [9223, 9222] as const;
+export const DEFAULT_BIDI_PROBE_TIMEOUT_MS = 1200;
 
 export interface ParentFirefoxProcess {
   pid: number;
@@ -23,8 +24,10 @@ export interface RawProcessEntry {
   commandLine: string;
 }
 
-const PROCESS_CACHE_TTL_MS = 2000;
+const PROCESS_CACHE_TTL_MS = 15000;
+const WIN_PROCESS_LIST_CMD = "Get-CimInstance Win32_Process -Filter \"Name='firefox.exe' OR Name='librewolf.exe' OR Name='cmd.exe' OR Name='node.exe' OR Name='bun.exe'\" | Select-Object ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine | ConvertTo-Json -Compress";
 let processCache: { at: number; entries: RawProcessEntry[] } | null = null;
+let inFlightProcessScan: Promise<RawProcessEntry[]> | null = null;
 
 function parseValidPort(raw: string | undefined): number | null {
   if (!raw || !/^\d+$/.test(raw.trim())) return null;
@@ -183,59 +186,88 @@ export function readFirefoxDevToolsPorts(roots = firefoxUserDataRoots()): number
   return [...ports];
 }
 
-function listProcessEntries(): RawProcessEntry[] {
-  if (processCache && Date.now() - processCache.at < PROCESS_CACHE_TTL_MS) return processCache.entries;
-  let entries: RawProcessEntry[] = [];
-  try {
-    if (process.platform === "win32") {
-      const cmd = "Get-CimInstance Win32_Process -Filter \"Name='firefox.exe' OR Name='librewolf.exe' OR Name='cmd.exe' OR Name='node.exe' OR Name='bun.exe'\" | Select-Object ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine | ConvertTo-Json -Compress";
-      const out = execFileSync("powershell", ["-NoProfile", "-Command", cmd], { encoding: "utf8", timeout: 4000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
-      if (out) {
-        const parsed = JSON.parse(out) as unknown;
-        const rows = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" ? [parsed] : [];
-        entries = rows.flatMap(item => {
-          if (!item || typeof item !== "object") return [];
-          const row = item as Record<string, unknown>;
-          const pid = Number(row.ProcessId), ppid = Number(row.ParentProcessId);
-          if (!Number.isInteger(pid) || pid <= 0) return [];
-          return [{
-            pid,
-            ppid: Number.isInteger(ppid) ? ppid : 0,
-            name: typeof row.Name === "string" ? row.Name : "",
-            executablePath: typeof row.ExecutablePath === "string" ? row.ExecutablePath : null,
-            commandLine: typeof row.CommandLine === "string" ? row.CommandLine : "",
-          }];
-        });
-      }
-    } else if (process.platform === "linux") {
-      for (const name of fs.readdirSync("/proc")) {
-        if (!/^\d+$/.test(name)) continue;
-        const pid = Number(name);
-        try {
-          const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-          const endName = stat.lastIndexOf(")");
-          const ppid = endName > 0 ? Number(stat.slice(endName + 2).trim().split(/\s+/)[1]) : 0;
-          const cmdline = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0+/g, " ").trim();
-          let exe: string | null = null;
-          try { exe = fs.readlinkSync(`/proc/${pid}/exe`); } catch { /* permission denied */ }
-          entries.push({ pid, ppid: Number.isInteger(ppid) ? ppid : 0, name: exe ? path.basename(exe) : "", executablePath: exe, commandLine: cmdline });
-        } catch { /* process exited */ }
-      }
-    } else {
-      const out = execFileSync("ps", ["-axo", "pid=,ppid=,args="], { encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"] });
-      entries = out.split(/\r?\n/).flatMap(line => {
-        const m = line.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/);
-        if (!m) return [];
-        const pid = Number(m[1]), ppid = Number(m[2]), cmd = m[3] ?? "";
-        const token = cmd.split(/\s+/)[0] ?? "";
-        return [{ pid, ppid, name: path.basename(token), executablePath: fs.existsSync(token) ? token : null, commandLine: cmd }];
-      });
+function parseWindowsProcessJson(out: string): RawProcessEntry[] {
+  const trimmed = out.trim();
+  if (!trimmed) return [];
+  const parsed = JSON.parse(trimmed) as unknown;
+  const rows = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" ? [parsed] : [];
+  return rows.flatMap(item => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const pid = Number(row.ProcessId), ppid = Number(row.ParentProcessId);
+    if (!Number.isInteger(pid) || pid <= 0) return [];
+    return [{
+      pid,
+      ppid: Number.isInteger(ppid) ? ppid : 0,
+      name: typeof row.Name === "string" ? row.Name : "",
+      executablePath: typeof row.ExecutablePath === "string" ? row.ExecutablePath : null,
+      commandLine: typeof row.CommandLine === "string" ? row.CommandLine : "",
+    }];
+  });
+}
+
+function readUnixProcessEntries(): RawProcessEntry[] {
+  if (process.platform === "linux") {
+    const entries: RawProcessEntry[] = [];
+    for (const name of fs.readdirSync("/proc")) {
+      if (!/^\d+$/.test(name)) continue;
+      const pid = Number(name);
+      try {
+        const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
+        const endName = stat.lastIndexOf(")");
+        const ppid = endName > 0 ? Number(stat.slice(endName + 2).trim().split(/\s+/)[1]) : 0;
+        const cmdline = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0+/g, " ").trim();
+        let exe: string | null = null;
+        try { exe = fs.readlinkSync(`/proc/${pid}/exe`); } catch { /* permission denied */ }
+        entries.push({ pid, ppid: Number.isInteger(ppid) ? ppid : 0, name: exe ? path.basename(exe) : "", executablePath: exe, commandLine: cmdline });
+      } catch { /* process exited */ }
     }
-  } catch {
-    entries = [];
+    return entries;
   }
-  processCache = { at: Date.now(), entries };
-  return entries;
+  const out = execFileSync("ps", ["-axo", "pid=,ppid=,args="], { encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"] });
+  return out.split(/\r?\n/).flatMap(line => {
+    const m = line.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/);
+    if (!m) return [];
+    const pid = Number(m[1]), ppid = Number(m[2]), cmd = m[3] ?? "";
+    const token = cmd.split(/\s+/)[0] ?? "";
+    return [{ pid, ppid, name: path.basename(token), executablePath: fs.existsSync(token) ? token : null, commandLine: cmd }];
+  });
+}
+
+export function warmProcessEntriesCache(options: { bypassCache?: boolean } = {}): Promise<RawProcessEntry[]> {
+  if (!options.bypassCache && processCache && Date.now() - processCache.at < PROCESS_CACHE_TTL_MS) {
+    return Promise.resolve(processCache.entries);
+  }
+  if (process.platform !== "win32") return Promise.resolve(listProcessEntries(options));
+  if (inFlightProcessScan) return inFlightProcessScan;
+  inFlightProcessScan = new Promise<RawProcessEntry[]>(resolve => {
+    execFile("powershell", ["-NoProfile", "-Command", WIN_PROCESS_LIST_CMD], { encoding: "utf8", timeout: 5000, windowsHide: true }, (error, stdout) => {
+      inFlightProcessScan = null;
+      if (error) { resolve(processCache?.entries ?? []); return; }
+      try {
+        const entries = parseWindowsProcessJson(stdout);
+        processCache = { at: Date.now(), entries };
+        resolve(entries);
+      } catch {
+        resolve(processCache?.entries ?? []);
+      }
+    });
+  });
+  return inFlightProcessScan;
+}
+
+function listProcessEntries(options: { bypassCache?: boolean } = {}): RawProcessEntry[] {
+  if (!options.bypassCache && processCache && Date.now() - processCache.at < PROCESS_CACHE_TTL_MS) return processCache.entries;
+  try {
+    const entries = process.platform === "win32"
+      ? parseWindowsProcessJson(execFileSync("powershell", ["-NoProfile", "-Command", WIN_PROCESS_LIST_CMD], { encoding: "utf8", timeout: 5000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }))
+      : readUnixProcessEntries();
+    processCache = { at: Date.now(), entries };
+    return entries;
+  } catch {
+    // Never poison the cache with an empty list on transient subprocess failure or timeout.
+    return [];
+  }
 }
 
 const isGeckoProcess = (entry: RawProcessEntry) => /^(firefox|librewolf)(?:\.exe)?$/i.test(entry.name) || /(?:^|[/\\])(firefox|librewolf)(?:\.exe)?(?:\s|$)/i.test(entry.commandLine);
@@ -258,12 +290,12 @@ export function selectMainGeckoPids(entries: RawProcessEntry[], browserName = "F
   return mainPids;
 }
 
-export function findRunningFirefoxMainPids(browserName = "Firefox"): number[] {
-  return selectMainGeckoPids(listProcessEntries(), browserName);
+export function findRunningFirefoxMainPids(browserName = "Firefox", options: { bypassCache?: boolean } = {}): number[] {
+  return selectMainGeckoPids(listProcessEntries(options), browserName);
 }
 
-export function inspectParentFirefoxProcess(): ParentFirefoxProcess | null {
-  const byPid = new Map(listProcessEntries().map(entry => [entry.pid, entry]));
+export function inspectParentFirefoxProcess(options: { bypassCache?: boolean } = {}): ParentFirefoxProcess | null {
+  const byPid = new Map(listProcessEntries(options).map(entry => [entry.pid, entry]));
   let current = byPid.get(process.pid);
   for (let hop = 0; hop < 8 && current && current.ppid > 0; hop++) {
     const parent = byPid.get(current.ppid);
@@ -301,7 +333,7 @@ export function isLoopbackPortReachable(port: number, timeoutMs = 250): Promise<
   });
 }
 
-export function isWebDriverBidiPort(port: number, timeoutMs = 400): Promise<boolean> {
+export function isWebDriverBidiPort(port: number, timeoutMs = DEFAULT_BIDI_PROBE_TIMEOUT_MS): Promise<boolean> {
   return new Promise(resolve => {
     const socket = net.connect({ host: "127.0.0.1", port });
     let settled = false;
@@ -333,10 +365,23 @@ export function isWebDriverBidiPort(port: number, timeoutMs = 400): Promise<bool
   });
 }
 
-export async function filterBidiPorts(ports: number[], timeoutMs = 400): Promise<number[]> {
+export async function filterBidiPorts(ports: number[], timeoutMs = DEFAULT_BIDI_PROBE_TIMEOUT_MS): Promise<number[]> {
   const unique = [...new Set(ports)].filter(port => Number.isInteger(port) && port >= 1024 && port <= 65535);
   const checks = await Promise.all(unique.map(async port => ({ port, ok: await isWebDriverBidiPort(port, timeoutMs) })));
   return checks.filter(item => item.ok).map(item => item.port);
+}
+
+export function discoverFirefoxFastPorts(options: { includeDefaults?: boolean } = {}): number[] {
+  const ports: number[] = [];
+  const push = (port: number | null | undefined) => {
+    if (typeof port === "number" && Number.isInteger(port) && port >= 1024 && port <= 65535 && !ports.includes(port)) ports.push(port);
+  };
+  push(parseValidPort(process.env.CODEX_FIREFOX_REMOTE_PORT));
+  for (const port of readFirefoxDevToolsPorts()) push(port);
+  if (options.includeDefaults !== false) {
+    for (const port of FALLBACK_FIREFOX_PORTS) push(port);
+  }
+  return ports;
 }
 
 export function discoverFirefoxCandidatePorts(options: { includeDefaults?: boolean } = {}): number[] {

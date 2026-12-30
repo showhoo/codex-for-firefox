@@ -7,6 +7,8 @@ import { NativeRpc } from "../../extension-src/entrypoints/background/native-rpc
 import { buildOneClickInstaller, detectPlatform } from "../../extension-src/setup-installer.ts";
 import { createFirefoxHost, type FirefoxBackendLike } from "../../native-host/src/firefox/backend.ts";
 import {
+  DEFAULT_BIDI_PROBE_TIMEOUT_MS,
+  discoverFirefoxFastPorts,
   extractRemoteDebuggingPort,
   filterBidiPorts,
   firefoxConfigPath,
@@ -17,7 +19,7 @@ import {
   readFirefoxDevToolsPorts,
   selectMainGeckoPids,
 } from "../../native-host/src/firefox/discovery.ts";
-import { buildWindowsDetachedWmiCommand } from "../../native-host/src/firefox/relaunch.ts";
+import { buildHelperScriptContent, buildWindowsDetachedWmiCommand } from "../../native-host/src/firefox/relaunch.ts";
 import { planFirefoxLauncher } from "../../src/cli/firefox-launcher.ts";
 import { resolveExtensionIds } from "../../src/cli/native-host.ts";
 
@@ -281,4 +283,46 @@ test("buildWindowsDetachedWmiCommand escapes paths and detaches via Win32_Proces
   expect(cmd).toContain("ShowWindow = [uint16]0");
   expect(cmd).toContain("Invoke-CimMethod -ClassName Win32_Process -MethodName Create");
   expect(cmd).toContain('"C:\\Program Files\\Bun\\bun.exe" "C:\\Users\\O\'\'Connor\\AppData\\Local\\Temp\\relaunch.cjs"');
+});
+
+test("buildHelperScriptContent omits /T during graceful Windows close and escalates quickly to /F /T", () => {
+  const script = buildHelperScriptContent({
+    pids: [2020],
+    executablePath: "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+    port: 9223,
+    platform: "win32",
+    appName: "Firefox",
+  });
+  expect(script).toContain('execFileSync("taskkill", ["/PID", String(pid)]');
+  expect(script).not.toContain('execFileSync("taskkill", ["/T", "/PID"');
+  expect(script).toContain('execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)]');
+  expect(script).toContain('cfg.platform === "win32" ? 4000 : 10000');
+});
+
+test("firefox.status skips redundant process discovery when the configured BiDi port is already reachable", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "fx-host-fast-"));
+  const previousRuntime = process.env.CODEX_FIREFOX_RUNTIME_DIR;
+  process.env.CODEX_FIREFOX_RUNTIME_DIR = root;
+  let discoverCalls = 0;
+  let inspectCalls = 0;
+  try {
+    persistFirefoxEndpoint("fast-p1", "ws://127.0.0.1:9223/session");
+    const host = createFirefoxHost({
+      getProfile: () => ({ profileId: "fast-p1", browserName: "Firefox" }),
+      onEvent: () => {},
+      discoverPorts: () => { discoverCalls++; return [9223, 9222]; },
+      probePorts: async ports => ports.filter(port => port === 9223),
+      inspectParent: () => { inspectCalls++; return null; },
+    });
+    const status = await host("firefox.status", {});
+    expect(status).toMatchObject({ ready: true, configured: true, launchRequired: false, detectedPort: 9223 });
+    expect(discoverCalls).toBe(0);
+    expect(inspectCalls).toBe(0);
+    expect(DEFAULT_BIDI_PROBE_TIMEOUT_MS).toBeGreaterThanOrEqual(1000);
+    expect(discoverFirefoxFastPorts()).toContain(9223);
+  } finally {
+    if (previousRuntime === undefined) delete process.env.CODEX_FIREFOX_RUNTIME_DIR;
+    else process.env.CODEX_FIREFOX_RUNTIME_DIR = previousRuntime;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

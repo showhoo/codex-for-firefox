@@ -35,7 +35,11 @@ export async function handleDecisionHostMethod(method: string, params: unknown) 
     return { ...providerStatus(), usage: decisionUsage({ provider: query.provider ?? usageProviderId(settings), period: query.period ?? "7d" }), efficiency: decisionBudget.stats() };
   }
   if (method === "decision.saveAndTest") return saveAndTestProvider(params);
-  if (method === "decision.removeKey") { storeProviderKey(getProviderSettings().route, null); cached = undefined; return providerStatus(); }
+  if (method === "decision.removeKey") {
+    const requested = record(params).route;
+    const route = requested === "typesafe" || requested === "openrouter" || requested === "openai" ? requested : getProviderSettings().route;
+    storeProviderKey(route, null); cached = undefined; return providerStatus();
+  }
   if (method === "decision.configure") { cached = undefined; return configureProvider(params); }
   if (method === "decision.evaluate") return decide(params as DecisionRequest);
   return undefined;

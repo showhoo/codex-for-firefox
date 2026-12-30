@@ -12,11 +12,11 @@ function releaseContract(root: string): number {
 }
 
 /** Publish a validated desired target. Existing leases stay pinned. */
-export async function activateRelease(dir: string, next: { root: string; version: string; contractVersion?: number }, _busy: () => Promise<boolean> = async () => false, _verifiedProfiles: () => readonly string[] = () => [], preparing: () => void = () => {}, reconnectHosts: () => Promise<void> = async () => {}) {
+export async function activateRelease(dir: string, next: { root: string; version: string; contractVersion?: number }, _busy: () => Promise<boolean> = async () => false, _verifiedProfiles: () => readonly string[] = () => [], preparing: () => void = () => {}, reconnectHosts: () => Promise<void> = async () => {}, { manual = false }: { manual?: boolean } = {}) {
   const file = path.join(dir, "runtime.json");
   const activated = await withRuntimeLock(dir, () => {
     const current = parseRuntimeActivation(JSON.parse(fs.readFileSync(file, "utf8")) as unknown);
-    if (current.autoUpdate === false || current.followBranch) return false;
+    if (!manual && current.autoUpdate === false || current.followBranch) return false;
     const previous = desiredRuntime(current);
     if (previous.root === next.root && previous.version === next.version) return true;
     const desired: RuntimeRelease = { root: next.root, version: next.version,

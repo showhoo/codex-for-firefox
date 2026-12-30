@@ -24,6 +24,12 @@ test("Firefox setup verifies the registered browser and health distinguishes rea
     const health = await firefoxHealth("fixture"); expect(health.reachable).toBe(true); expect(health.identityVerified).toBe(false);
     await new Promise(resolve => server.close(resolve));
     expect((await firefoxHealth("fixture")).reachable).toBe(false);
+
+    // Corrupted profile config must degrade to configured=false instead of crashing doctor.
+    fs.writeFileSync(path.join(root, "firefox", "fixture.json"), "{corrupted-json");
+    const degraded = await firefoxHealth("fixture");
+    expect(degraded.configured).toBe(false);
+    expect(degraded.reachable).toBe(false);
   } finally {
     if (server.listening) await new Promise(resolve => server.close(resolve));
     for (const [name, value] of [["CODEX_FIREFOX_RUNTIME_DIR", previous.runtime], ["CODEX_FIREFOX_PROFILE_REGISTRY_DIR", previous.registry], ["AGENT_BROWSER_PROFILE_REGISTRY_DIR", previous.legacy]]) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }

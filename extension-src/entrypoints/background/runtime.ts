@@ -401,17 +401,20 @@ async function detachTab(tabId: number) {
     const task = (async () => {
         if (!attachedTabs.has(tabId))
             return {};
-        if (IS_FIREFOX)
-            await rpc.request("firefox.detach", { tabId }, { timeoutMs: 3000 });
-        else
-            await chrome.debugger.detach({ tabId });
-        if (IS_FIREFOX)
-            await chrome.scripting.executeScript({ target: { tabId }, func: () => { if (globalThis.__opencodeFileGuard)
-                    document.removeEventListener("click", globalThis.__opencodeFileGuard, true); delete globalThis.__opencodeFileGuard; } }).catch(() => { });
-        if (epoch === commandHealth.generation(tabId)) {
-            attachedTabs.delete(tabId);
-            frameRouting.forget(tabId); firefoxFrameRouting.forget(tabId);
-            commandHealth.recovered(tabId);
+        try {
+            if (IS_FIREFOX)
+                await rpc.request("firefox.detach", { tabId }, { timeoutMs: 3000 });
+            else
+                await chrome.debugger.detach({ tabId });
+            if (IS_FIREFOX)
+                await chrome.scripting.executeScript({ target: { tabId }, func: () => { if (globalThis.__opencodeFileGuard)
+                        document.removeEventListener("click", globalThis.__opencodeFileGuard, true); delete globalThis.__opencodeFileGuard; } }).catch(() => { });
+        } finally {
+            if (epoch === commandHealth.generation(tabId)) {
+                attachedTabs.delete(tabId);
+                frameRouting.forget(tabId); firefoxFrameRouting.forget(tabId);
+                commandHealth.recovered(tabId);
+            }
         }
         return {};
     })();
@@ -451,9 +454,10 @@ if (!IS_FIREFOX)
 installNavigationPolicy({ chrome, findOwner: findTabOwner, stopLoading: tabId => sendCdpCommand(tabId, "Page.stopLoading", {}, 2000) });
 chrome.tabs.onRemoved.addListener((tabId) => {
     creationRequestIds.delete(tabId);
-    attachedTabs.delete(tabId);
+    const wasAttached = attachedTabs.delete(tabId);
     commandHealth.removed(tabId);
-    frameRouting.forget(tabId);
+    frameRouting.forget(tabId); firefoxFrameRouting.forget(tabId);
+    if (IS_FIREFOX && wasAttached) void rpc.request("firefox.detach", { tabId }, { timeoutMs: 2000 }).catch(() => { });
     cdpEventsByTabId.delete(tabId);
     traceBuffers.delete(tabId);
     cursorStateByTabId.delete(tabId);

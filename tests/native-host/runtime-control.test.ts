@@ -7,7 +7,9 @@ import { test } from "bun:test";
 import { createController } from "../../src/control/controller.ts";
 import { activateRelease,rollbackRelease } from "../../src/control/activation.ts";
 import { browserCompatibilityStatus,browserContractFromHello,selectBrowserRelease } from "../../src/control/browser-compatibility.ts";
+import { runControlJob } from "../../src/control/jobs.ts";
 import { createParticipant } from "../../src/control/leases.ts";
+import { npmCliFile } from "../../src/control/npm-client.ts";
 import { parseRuntimeActivation } from "../../src/control/state.ts";
 import { launcherPlan } from "../../src/cli/runtime-link.ts";
 import { supervisorFiles } from "../../src/management/supervisor.ts";
@@ -115,4 +117,67 @@ test("the installed controller is a complete importable module graph", async () 
     const installed = await import(`${pathToFileURL(path.join(f.dir, "controller", "2", "control", "controller.js")).href}?fixture=${Date.now()}`);
     assert.equal(typeof installed.createController, "function");
   } finally { f.cleanup(); }
+});
+
+test("controller reports real auto-update support for development checkouts and keeps full status after configure", async () => {
+  const f = fixture();
+  try {
+    // Add src/ so packagedRuntime(oldRoot) is false (development checkout).
+    fs.mkdirSync(path.join(f.oldRoot, "src"), { recursive: true });
+    const controller = createController({ dir: f.dir });
+    const devStatus = controller.status({ extensionVersion: "1.10.2" });
+    assert.equal(devStatus.supported, false);
+    assert.equal(devStatus.enabled, false);
+    assert.equal(devStatus.state, "manual");
+    const afterDevConfigure = await controller.handle("control.configure", { enabled: true, extensionVersion: "1.10.2" }) as ReturnType<typeof controller.status>;
+    assert.equal(afterDevConfigure.supported, false);
+    assert.equal(afterDevConfigure.enabled, false);
+    assert.ok(Array.isArray(afterDevConfigure.components) && afterDevConfigure.components.length > 0);
+
+    // Removing src/ restores managed packaged runtime behavior and persists configure cleanly.
+    fs.rmSync(path.join(f.oldRoot, "src"), { recursive: true, force: true });
+    const afterManagedDisable = await controller.handle("control.configure", { enabled: false, extensionVersion: "1.10.2" }) as ReturnType<typeof controller.status>;
+    assert.equal(afterManagedDisable.supported, true);
+    assert.equal(afterManagedDisable.enabled, false);
+    assert.ok(Array.isArray(afterManagedDisable.components) && afterManagedDisable.components.length > 0);
+  } finally { f.cleanup(); }
+});
+
+test("update control job blocks immediately on development checkout instead of running npm install", async () => {
+  const f = fixture();
+  try {
+    fs.mkdirSync(path.join(f.oldRoot, "src"), { recursive: true });
+    const id = "11111111-1111-4111-8111-111111111111";
+    const jobsDir = path.join(f.dir, "control-jobs");
+    fs.mkdirSync(jobsDir, { recursive: true });
+    fs.writeFileSync(path.join(jobsDir, `${id}.json`), JSON.stringify({
+      id, kind: "update", approvedMajor: false, state: "queued", code: "queued", updatedAt: Date.now(), pid: process.pid,
+    }));
+    const result = await runControlJob(id, f.dir);
+    assert.equal(result?.state, "blocked");
+    assert.equal(result?.code, "unmanaged_runtime");
+  } finally { f.cleanup(); }
+});
+
+test("npmCliFile resolves npm-cli.js inside double-quoted PATH entries", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "npm-quoted-path-"));
+  const cli = path.join(dir, "node_modules", "npm", "bin", "npm-cli.js");
+  fs.mkdirSync(path.dirname(cli), { recursive: true });
+  fs.writeFileSync(cli, "// fixture npm-cli.js\n");
+  const prevPath = process.env.PATH;
+  const prevExec = process.env.npm_execpath;
+  try {
+    delete process.env.npm_execpath;
+    process.env.PATH = `"${dir}"`;
+    const resolved = npmCliFile();
+    // If process.execPath itself sits beside a real npm installation, npmCliFile picks that first;
+    // otherwise it must resolve our quoted PATH entry cleanly.
+    const besideExec = path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
+    if (!fs.existsSync(besideExec)) assert.equal(path.resolve(resolved), path.resolve(cli));
+    else assert.equal(path.basename(resolved), "npm-cli.js");
+  } finally {
+    process.env.PATH = prevPath;
+    if (prevExec === undefined) delete process.env.npm_execpath; else process.env.npm_execpath = prevExec;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

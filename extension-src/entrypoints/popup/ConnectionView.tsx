@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useMemo,useRef,useState,type FormEvent } from "react";
 import { t } from "../../i18n";
 import {
+  clearSharedMessages,
   errorMessage,
   responseError,
   sendMessage,
@@ -151,6 +152,7 @@ export default function ConnectionView({ status, view = "profiles", onProfileSav
       const error = responseError(response);
       if (error) throw new Error(error);
       if (response.profile) {
+        clearSharedMessages();
         setProfile(response.profile);
         setProfileLabel(response.profile.profileLabel ?? "");
         onProfileSaved?.(response.profile);
@@ -163,16 +165,17 @@ export default function ConnectionView({ status, view = "profiles", onProfileSav
     }
   }
 
-  async function updateSemantic(message: object, busyText: string) {
+  async function updateSemantic(message: object, busyText: string, savedText?: string) {
     setSemanticBusy(true);
     setSemanticHelp(busyText);
     try {
       const response = await sendMessage<{ semantic?: SemanticState; error?: string }>(message);
       const error = responseError(response);
       if (error) throw new Error(error);
+      clearSharedMessages();
       const next = response.semantic ?? semantic ?? {};
       setSemantic(next);
-      setSemanticHelp(semanticStatusText(next));
+      setSemanticHelp(savedText && next.load?.state !== "loading" && next.load?.state !== "error" ? savedText : semanticStatusText(next));
     } catch (error) {
       setSemanticHelp(errorMessage(error));
     } finally {
@@ -188,30 +191,38 @@ export default function ConnectionView({ status, view = "profiles", onProfileSav
   }
 
   function setStrategyPreference(strategy: string) {
+    const label = t("strategySet", translateStrategy(strategy));
     void updateSemantic(
-      { type: "SET_SEMANTIC_SETTINGS", enabled: true, modelId: activeModelId, strategyPreference: strategy },
-      t("strategySet", translateStrategy(strategy)),
+      { type: "SET_SEMANTIC_SETTINGS", enabled: strategy === "lexical" ? enabled : true, modelId: activeModelId, strategyPreference: strategy },
+      label,
+      label,
     );
   }
 
   function setAgentResultCount(count: number) {
+    const label = t("resultCountSet", String(count));
     void updateSemantic(
       { type: "SET_SEMANTIC_SETTINGS", enabled, modelId: activeModelId, agentResultCount: count },
-      t("resultCountSet", String(count)),
+      label,
+      label,
     );
   }
 
   function setAgentResultDetail(detail: string) {
+    const label = t("resultDetailSet", translateStrategy(detail));
     void updateSemantic(
       { type: "SET_SEMANTIC_SETTINGS", enabled, modelId: activeModelId, agentResultDetail: detail },
-      t("resultDetailSet", translateStrategy(detail)),
+      label,
+      label,
     );
   }
 
   function setEmbeddingDims(model: SemanticModel, dims: number) {
+    const label = t("dimensionSet", String(dims));
     void updateSemantic(
       { type: "SET_SEMANTIC_SETTINGS", enabled: true, modelId: model.id, embeddingDims: dims, preload: true },
-      t("dimensionSet", String(dims)),
+      label,
+      label,
     );
   }
 

@@ -47,10 +47,20 @@ export function nowIso() {
   return new Date().toISOString();
 }
 
+function rejectPendingWorkerRequests(error: Error) {
+  const pending = [...semanticWorkerPending.values()];
+  semanticWorkerPending.clear();
+  for (const item of pending) {
+    clearTimeout(item.timeout);
+    item.reject(error instanceof Error ? error : new Error(String(error ?? "Semantic worker stopped")));
+  }
+}
+
 export function semanticWorkerInstance() {
   if (IS_SEMANTIC_WORKER) return null;
   const currentDir = semanticDataDir();
   if (semanticWorker && semanticWorkerDir !== currentDir) {
+    rejectPendingWorkerRequests(new Error("Semantic worker restarted for updated cache directory"));
     semanticWorker.removeAllListeners();
     semanticWorker.terminate().catch(() => {});
     semanticWorker = null;
@@ -73,23 +83,16 @@ export function semanticWorkerInstance() {
     else pending.resolve(message.result);
   });
   const reset = (error: Error) => {
-    const pending = [...semanticWorkerPending.values()];
-    semanticWorkerPending.clear();
-    for (const item of pending) {
-      clearTimeout(item.timeout);
-      item.reject(error instanceof Error ? error : new Error(String(error ?? "Semantic worker stopped")));
+    rejectPendingWorkerRequests(error);
+    if (semanticWorker === worker) {
+      semanticWorker = null;
+      semanticWorkerDir = null;
     }
-    semanticWorker = null;
-    semanticWorkerDir = null;
   };
   worker.on("error", reset);
   worker.on("exit", (code) => {
     if (semanticWorker !== worker) return;
-    if (code !== 0) reset(new Error(`Semantic worker exited with code ${code}`));
-    else {
-      semanticWorker = null;
-      semanticWorkerDir = null;
-    }
+    reset(new Error(code !== 0 ? `Semantic worker exited with code ${code}` : "Semantic worker exited before replying"));
   });
   return semanticWorker;
 }
@@ -192,7 +195,6 @@ export async function loadEmbedding(model: SemanticModel) {
   const existing = embeddingPipelines.get(model.id);
   if (existing) return existing;
   await unloadModelsExcept(model.id);
-  await configureTransformersCache();
   const { AutoTokenizer, AutoModel, pipeline, Tensor } = await configureTransformersCache();
   let extractor: Extractor;
   if (model.embedding.adapter === "embeddinggemma") {
@@ -231,7 +233,6 @@ export async function loadReranker(model: SemanticModel) {
   if (!model.reranker) return null;
   const existing = rerankers.get(model.id);
   if (existing) return existing;
-  configureTransformersCache();
   const { AutoTokenizer, AutoModelForCausalLM } = await configureTransformersCache();
   const tokenizer = await AutoTokenizer.from_pretrained(model.reranker.id, {
     progress_callback: progressFor(model, "reranker-tokenizer"),
@@ -271,7 +272,6 @@ export async function prepareSemanticModelLocal(modelId = getSemanticSettings().
   }
   if (loadingByModel.has(model.id)) return loadingByModel.get(model.id);
 
-  configureTransformersCache();
   updateLoadState({ state: "loading", modelId: model.id, component: "embedding", startedAt: nowIso(), completedAt: null, error: null, file: null, progress: null });
 
   const loading = (async () => {

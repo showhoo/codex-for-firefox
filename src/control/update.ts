@@ -180,7 +180,7 @@ export function createRuntimeUpdater({ dir, install = installRelease, now = Date
           write(manifestFile, { ...activation, stagedRelease: { root, version: target } });
         });
         save({ state: "staged", targetVersion: target });
-        const activated = await activate(dir, { root, version: target }, busy, verifiedProfiles, () => save({ state: "activating", targetVersion: target }));
+        const activated = await activate(dir, { root, version: target }, busy, verifiedProfiles, () => save({ state: "activating", targetVersion: target }), async () => {}, { manual });
         save({ state: activated ? "draining" : "waiting", targetVersion: target });
       } catch (error) {
         if (error instanceof Error && /reconnect|contract|supervisor/i.test(error.message)) {

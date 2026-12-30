@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { firefoxConfigPath, validateEndpoint } from "../../native-host/src/firefox/backend.ts";
-import { DEFAULT_FIREFOX_REMOTE_PORT, discoverFirefoxCandidatePorts, filterBidiPorts, isLoopbackPortReachable, persistFirefoxEndpoint } from "../../native-host/src/firefox/discovery.ts";
+import { DEFAULT_BIDI_PROBE_TIMEOUT_MS, DEFAULT_FIREFOX_REMOTE_PORT, discoverFirefoxCandidatePorts, filterBidiPorts, isLoopbackPortReachable, persistFirefoxEndpoint } from "../../native-host/src/firefox/discovery.ts";
 import { relaunchFirefoxWithRemoteDebugging } from "../../native-host/src/firefox/relaunch.ts";
 import { applyTransaction, atomicWrite } from "../management/transaction.js";
 import { readProfileRegistrations } from "../shared/profile-registry.ts";
@@ -10,10 +10,15 @@ import { installFirefoxShortcut, planFirefoxLauncher } from "./firefox-launcher.
 import { runtimeDir } from "./native-host.ts";
 
 export async function firefoxHealth(profileId: string) {
-  const autoPorts = await filterBidiPorts(discoverFirefoxCandidatePorts({ includeDefaults: false }), 300);
+  const autoPorts = await filterBidiPorts(discoverFirefoxCandidatePorts({ includeDefaults: false }), DEFAULT_BIDI_PROBE_TIMEOUT_MS);
   const autoDiscoveredPort = autoPorts[0] ?? null;
   const file = firefoxConfigPath(profileId);
-  if (!fs.existsSync(file)) {
+  let endpoint: string | null = null;
+  if (fs.existsSync(file)) {
+    try { endpoint = validateEndpoint(record(JSON.parse(fs.readFileSync(file, "utf8")) as unknown).endpoint); }
+    catch { endpoint = null; }
+  }
+  if (!endpoint) {
     return {
       profileId,
       configured: false,
@@ -24,7 +29,6 @@ export async function firefoxHealth(profileId: string) {
         : `Launch Firefox via codex-for-firefox firefox launch (or click Restart Firefox in the extension popup).`,
     };
   }
-  const endpoint = validateEndpoint(record(JSON.parse(fs.readFileSync(file, "utf8")) as unknown).endpoint);
   const url = new URL(endpoint);
   const reachable = await isLoopbackPortReachable(Number(url.port), 1000);
   return {
@@ -50,12 +54,12 @@ export async function runFirefoxCommand(argv: string[]) {
     const profileId = at("--profile");
     if (profileId) return firefoxHealth(profileId);
     const profiles = await Promise.all(registeredFirefox().map(item => firefoxHealth(item.profileId)));
-    const autoDiscoveredPorts = await filterBidiPorts(discoverFirefoxCandidatePorts(), 300);
+    const autoDiscoveredPorts = await filterBidiPorts(discoverFirefoxCandidatePorts(), DEFAULT_BIDI_PROBE_TIMEOUT_MS);
     return { profiles, autoDiscoveredPorts, ready: profiles.some(item => item.reachable || item.autoDiscoveredPort !== null) || autoDiscoveredPorts.length > 0 };
   }
 
   if (subcommand === "auto") {
-    const reachable = await filterBidiPorts(discoverFirefoxCandidatePorts(), 300);
+    const reachable = await filterBidiPorts(discoverFirefoxCandidatePorts(), DEFAULT_BIDI_PROBE_TIMEOUT_MS);
     const port = reachable[0] ?? null;
     if (port === null) {
       return { ok: false, port: null, configured: [], instruction: "No reachable Firefox WebDriver BiDi port found. Launch Firefox via: codex-for-firefox firefox launch (or click Restart Firefox in the extension popup)." };

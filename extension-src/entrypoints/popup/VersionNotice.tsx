@@ -12,13 +12,16 @@ export default function VersionNotice({ status, showSnoozed }: { status: NativeS
   const notice = versionNotice(extension, status);
   const [dismissed, setDismissed] = useState<string | null>(null), [feedback, setFeedback] = useState("");
   const local = useLocalAction();
-  const [setupRequired, setSetupRequired] = useState(false), [checking, setChecking] = useState(true);
+  const [setupRequired, setSetupRequired] = useState(false), [updateSupported, setUpdateSupported] = useState(true), [checking, setChecking] = useState(true);
   useEffect(() => {
     let disposed = false;
-    setChecking(true); setSetupRequired(false);
+    setChecking(true); setSetupRequired(false); setUpdateSupported(true);
     if (!notice || notice.kind === "extension") { setChecking(false); return; }
-    void sendMessageShared<{ result?: { state?: string; controllerSupported?: boolean } }>({ type: "GET_RUNTIME_UPDATES" }).then(response => {
-      if (!disposed) setSetupRequired(requiresRuntimeSetup(response.result));
+    void sendMessageShared<{ result?: { supported?: boolean; state?: string; controllerSupported?: boolean } }>({ type: "GET_RUNTIME_UPDATES" }).then(response => {
+      if (!disposed) {
+        setSetupRequired(requiresRuntimeSetup(response.result));
+        if (response.result && typeof response.result.supported === "boolean") setUpdateSupported(response.result.supported);
+      }
     }).catch(() => {}).finally(() => { if (!disposed) setChecking(false); });
     return () => { disposed = true; };
   }, [notice?.kind, notice?.host]);
@@ -33,7 +36,7 @@ export default function VersionNotice({ status, showSnoozed }: { status: NativeS
     <h2>{notice.kind === "extension" ? t("versionBehind") : t("updateTools")}</h2>
     <p className="help-note">{t("extensionLabel")} {extension} · {t("localHost")} {notice.host ?? t("memoryUnknown")}</p>
     {notice.kind === "extension" ? <><p>{t("storeAutoUpdate")}</p><a href="https://github.com/showhoo/codex-for-firefox/releases" target="_blank" rel="noopener noreferrer">{t("whatsNew")}</a></> : <>
-      {needsSetup ? showSnoozed ? <p>{t("runtimeSetupHelp")}</p> : <RuntimeSetup /> : <><p>{t("updateAutomaticHelp")}</p>{!showSnoozed && <button type="button" className="button button-primary" disabled={checking || local.working} onClick={() => void install()}>{t(local.working ? "actionUpdating" : "updateCli")}</button>}</>}
+      {needsSetup ? showSnoozed ? <p>{t("runtimeSetupHelp")}</p> : <RuntimeSetup /> : <><p>{t(updateSupported ? "updateAutomaticHelp" : "actionUnmanaged")}</p>{!showSnoozed && updateSupported && <button type="button" className="button button-primary" disabled={checking || local.working} onClick={() => void install()}>{t(local.working ? "actionUpdating" : "updateCli")}</button>}</>}
     </>}
     {!notice.snoozed && dismissed !== notice.key ? <button type="button" className="button-mini" onClick={() => void sendMessage<{ ok: boolean }>({ type: "SNOOZE_VERSION_NOTICE" }).then(response => { if (response.ok) setDismissed(notice.key); else setFeedback(t("reminderFail")); }, () => setFeedback(t("reminderFail")))}>{t("remindWeek")}</button> : null}
     {(local.feedback || feedback) && <p role="status" className={"action-feedback " + (local.error || local.action?.state === "failed" ? "is-error" : local.action?.state === "waiting" ? "is-waiting" : "")}>{local.feedback || feedback}</p>}

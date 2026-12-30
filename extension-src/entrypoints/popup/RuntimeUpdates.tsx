@@ -1,6 +1,6 @@
 import { useEffect,useRef,useState } from "react";
 import { t } from "../../i18n";
-import { sendMessage } from "./api";
+import { clearSharedMessages,sendMessage } from "./api";
 import useLocalAction from "./useLocalAction";
 import { requiresRuntimeSetup } from "../../runtime-update";
 import RuntimeSetup from "./RuntimeSetup";
@@ -47,8 +47,18 @@ export default function RuntimeUpdates() {
     setBusy(true);
     try {
       const response = await sendMessage<{ result?: Updates; error?: string }>({ type: "SET_RUNTIME_UPDATES", enabled });
-      if (response.result) { setUpdates(response.result); setMessage(t("updatePrefSaved")); }
-      else { setUpdates(previous); setMessage(response.error ?? t("saveTryAgain")); }
+      if (response.result) {
+        clearSharedMessages();
+        setUpdates(response.result);
+        setMessage(
+          response.result.supported && response.result.enabled === enabled
+            ? t("updatePrefSaved")
+            : response.result.reason ?? t("saveTryAgain"),
+        );
+      } else {
+        setUpdates(previous);
+        setMessage(response.error ?? t("saveTryAgain"));
+      }
     } catch { setUpdates(previous); setMessage(t("runtimeSaveFail")); }
     finally { saving.current = false; revision.current++; setBusy(false); }
   }
@@ -63,12 +73,12 @@ export default function RuntimeUpdates() {
   const needsSetup = requiresRuntimeSetup(updates) || requiresRuntimeSetup(local.action);
   return <section className="card" aria-labelledby="runtime-updates-title">
     <h2 id="runtime-updates-title">{t("updates")}</h2>
-    {needsSetup ? <RuntimeSetup /> : <button type="button" className="button button-primary" disabled={busy || local.working || updates?.supported === false} onClick={() => void install()}>{t(local.working ? "actionUpdating" : "checkInstallUpdates")}</button>}
+    {needsSetup ? <RuntimeSetup /> : <button type="button" className="button button-primary" disabled={busy || local.working || !updates?.supported} onClick={() => void install()}>{t(local.working ? "actionUpdating" : "checkInstallUpdates")}</button>}
     {local.feedback && <p role="status" className={"action-feedback " + (local.error || local.action?.state === "failed" ? "is-error" : local.action?.state === "waiting" ? "is-waiting" : "")}>{local.feedback}</p>}
     <label className="checkbox-row"><input type="checkbox" checked={updates?.enabled ?? false} disabled={busy || !updates?.supported} onChange={event => void configure(event.target.checked)} /><span>{t("keepUpdated")}<small className="help-note">{t("runtimeUpdateHelp")}</small></span></label>
     {!needsSetup && <p className="help-note">{updates?.supported ? !updates.enabled ? t("updatesOff") : t(labelKeys[updates.state ?? ""] ?? "updateChecks") : updates?.reason ?? t("updateOnce")}</p>}
-    <p role="status" className="feedback">{message}</p>
-    {!needsSetup && updates?.reason && <p className="help-note">{updates.reason}</p>}
+    {message && message !== updates?.reason && <p role="status" className="feedback">{message}</p>}
+    {!needsSetup && updates?.supported && updates?.reason && <p className="help-note">{updates.reason}</p>}
     {updates?.supported && <p className="help-note">{t("runtimeVersions", [desiredVersion, activeVersions.join(", ") || t("noWorkers")])}{(updates.staged?.version ?? updates.stagedVersion) ? " " + t("runtimeDownloaded", updates.staged?.version ?? updates.stagedVersion ?? "") : ""}{updates.blockerCount ? " " + t("runtimeWaiting", String(updates.blockerCount)) : ""}</p>}
     {!!updates?.components?.length && <ul className="runtime-components">{updates.components.map((component, index) => <li key={`${component.component}-${component.label ?? index}`}><span>{component.label ?? component.component}</span><strong>{component.version ?? t("memoryUnknown")}</strong><small>{component.state}</small></li>)}</ul>}
     <a href="https://github.com/showhoo/codex-for-firefox/releases" target="_blank" rel="noopener noreferrer">{t("whatsNew")}</a>

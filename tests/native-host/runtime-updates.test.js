@@ -192,3 +192,55 @@ test("routine no-update ticks do not scan participant files; explicit status sti
     assert.equal(scans, 1);
   } finally { fs.readdirSync = original; f.cleanup(); }
 });
+
+test("installPublishedUpdate short-circuits when already current and stops before global install on approval_required or failed", async () => {
+  const f = fixture();
+  let globalInstalls = 0;
+  try {
+    const noopGlobal = async () => { globalInstalls++; };
+    const noopSkills = () => 0;
+    const noopMarket = async () => ({ status: "skipped" });
+
+    // Same version must short-circuit without calling globalInstall.
+    const same = await installPublishedUpdate(f.dir, { latest: async () => "1.9.2", updater: f.updater, globalInstall: noopGlobal, refreshSkills: noopSkills, refreshMarketplace: noopMarket });
+    assert.equal(same.ok, true);
+    assert.equal(same.code, "already_current");
+    assert.equal(globalInstalls, 0);
+
+    // Major upgrade without approval must fail cleanly without calling globalInstall.
+    const major = await installPublishedUpdate(f.dir, { latest: async () => "2.0.0", updater: f.updater, globalInstall: noopGlobal, refreshSkills: noopSkills, refreshMarketplace: noopMarket });
+    assert.equal(major.ok, false);
+    assert.equal(major.code, "major_approval_required");
+    assert.equal(globalInstalls, 0);
+
+    // Failed updater state must also abort before globalInstall.
+    const failedUpdater = {
+      status: () => ({ supported: true, installedVersion: "1.9.2", stagedVersion: null, state: "failed" }),
+      tick: async () => {},
+    };
+    const failed = await installPublishedUpdate(f.dir, { latest: async () => "1.9.3", updater: failedUpdater, globalInstall: noopGlobal, refreshSkills: noopSkills, refreshMarketplace: noopMarket });
+    assert.equal(failed.ok, false);
+    assert.equal(failed.code, "failed");
+    assert.equal(globalInstalls, 0);
+  } finally { f.cleanup(); }
+});
+
+test("manual update activates a release even when autoUpdate is disabled", async () => {
+  const f = fixture();
+  try {
+    await f.updater.configure(false);
+    assert.equal(f.updater.status({ includeParticipants: false }).enabled, false);
+
+    // Automatic background tick stays off when autoUpdate is false.
+    await f.updater.tick("1.9.3");
+    assert.equal(f.installs(), 0);
+    assert.equal(desiredRuntime(JSON.parse(fs.readFileSync(f.manifest, "utf8"))).version, "1.9.2");
+
+    // Manual update explicitly requested by the user must stage AND activate the new release.
+    await f.updater.tick("1.9.3", { manual: true });
+    const activation = JSON.parse(fs.readFileSync(f.manifest, "utf8"));
+    assert.equal(desiredRuntime(activation).version, "1.9.3");
+    assert.equal(activation.fallback.version, "1.9.2");
+    assert.equal(f.updater.status({ includeParticipants: false }).state, "draining");
+  } finally { f.cleanup(); }
+});

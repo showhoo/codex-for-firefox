@@ -329,3 +329,24 @@ test("embedding dimension settings validate against the active model and persist
     else process.env.CODEX_FIREFOX_SEMANTIC_DIR = previous;
   }
 });
+
+test("switching semantic cache directory rejects in-flight worker requests immediately instead of hanging", async () => {
+  const { semanticWorkerInstance, semanticWorkerRequest } = await import("../../native-host/src/semantic-runtime.ts");
+  const previous = process.env.CODEX_FIREFOX_SEMANTIC_DIR;
+  const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), "semantic-worker-switch-1-"));
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "semantic-worker-switch-2-"));
+  try {
+    process.env.CODEX_FIREFOX_SEMANTIC_DIR = dir1;
+    // Start worker and queue a request with a long timeout, then switch cache dirs immediately.
+    const pending = semanticWorkerRequest("semantic.workerStatus", {}, 60000);
+    process.env.CODEX_FIREFOX_SEMANTIC_DIR = dir2;
+    const replacement = semanticWorkerInstance();
+    await assert.rejects(pending, /restarted for updated cache directory|exited/i);
+    if (replacement) await replacement.terminate();
+  } finally {
+    if (previous === undefined) delete process.env.CODEX_FIREFOX_SEMANTIC_DIR;
+    else process.env.CODEX_FIREFOX_SEMANTIC_DIR = previous;
+    fs.rmSync(dir1, { recursive: true, force: true });
+    fs.rmSync(dir2, { recursive: true, force: true });
+  }
+}, 15000);

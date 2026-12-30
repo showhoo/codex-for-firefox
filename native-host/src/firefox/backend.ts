@@ -55,6 +55,7 @@ export class FirefoxBackend {
   ready: Promise<void> | null = null;
   socket: WebSocket | null = null;
   sessionId: string | null = null;
+  hasPersistedSession = false;
   browserVersion: string | undefined;
 
   constructor({ endpoint, WebSocketImpl = WebSocket, onEvent = () => {}, readSessionId = readPersistedBidiSessionId, writeSessionId = writePersistedBidiSessionId }: { endpoint?: string; WebSocketImpl?: typeof WebSocket; onEvent?: EventSink; readSessionId?: (endpoint: string) => string | null; writeSessionId?: (endpoint: string, sessionId: string | null) => void } = {}) {
@@ -140,7 +141,7 @@ export class FirefoxBackend {
         }
       }
       this.sessionId = session.sessionId;
-      if (this.endpoint && this.sessionId) this.writeSessionId(this.endpoint, this.sessionId);
+      if (this.endpoint && this.sessionId) { this.writeSessionId(this.endpoint, this.sessionId); this.hasPersistedSession = true; }
       const version = Number.parseInt(session.capabilities?.browserVersion ?? "0", 10);
       if (version < 140) throw new Error("Firefox 140 or later is required; update the selected browser before configuring automation");
       this.browserVersion = session.capabilities.browserVersion;
@@ -205,11 +206,28 @@ export class FirefoxBackend {
     }
     return {};
   }
+  private dropTab(tabId: number, context?: string) {
+    this.preloads.delete(tabId); this.environmentPreloads.delete(tabId); this.contexts.delete(tabId); this.dialogs.delete(tabId);
+    for (const [child, owner] of this.frameTabs) if (owner === tabId) { this.frameTabs.delete(child); for (const [id, object] of this.objects) if (object.context === child) this.objects.delete(id); }
+    for (const [id, r] of this.objects) if (r.context === context) this.objects.delete(id);
+  }
   event(m: Event): void {
     const context = "context" in m.params ? m.params.context : "source" in m.params ? m.params.source.context : null;
     const tabId = [...this.contexts].find(([, c]) => c === context)?.[0] ?? (context ? this.frameTabs.get(context) : undefined);
     if (tabId === undefined) return;
-    if (m.method === "browsingContext.contextDestroyed") { if (this.contexts.get(tabId) === context) this.contexts.delete(tabId); if (context) this.frameTabs.delete(context); return; }
+    if (m.method === "browsingContext.contextDestroyed") {
+      if (this.contexts.get(tabId) === context) {
+        const preloads = [this.preloads.get(tabId), ...(this.environmentPreloads.get(tabId) ?? [])].filter((s): s is string => typeof s === "string");
+        this.dropTab(tabId, context);
+        for (const script of preloads) void this.send("script.removePreloadScript", { script }, 1000).catch(() => {});
+        if (!this.contexts.size) void this.close().catch(() => {});
+      } else if (context) {
+        this.frameTabs.delete(context);
+        if (this.dialogs.get(tabId) === context) this.dialogs.delete(tabId);
+        for (const [id, r] of this.objects) if (r.context === context) this.objects.delete(id);
+      }
+      return;
+    }
     if (m.method === "browsingContext.downloadWillBegin") this.onEvent(tabId, "Page.downloadWillBegin", { guid: m.params.download ?? m.params.navigation, url: m.params.url, suggestedFilename: m.params.suggestedFilename });
     if (m.method === "browsingContext.downloadEnd" && (m.params.status === "complete" || m.params.status === "canceled")) this.onEvent(tabId, "Page.downloadProgress", { guid: m.params.download ?? m.params.navigation, state: m.params.status === "complete" ? "completed" : "canceled", filePath: "filepath" in m.params ? m.params.filepath : undefined });
     if (m.method === "log.entryAdded") this.onEvent(tabId, "Runtime.consoleAPICalled", { type: m.params.level, args: "args" in m.params ? m.params.args.map(v => ({ type: v.type, value: remoteValue(v) })) : [{ value: m.params.text }], timestamp: m.params.timestamp });
@@ -238,7 +256,7 @@ export class FirefoxBackend {
     const root = context;
     const deadlineAt = Date.now() + timeoutMs;
     const run: BidiSend = (name, args) => beforeDeadline(() => this.send(name, args, Math.max(1, deadlineAt - Date.now() + 1000)), deadlineAt, { tabId, method: name, phase: "Firefox command" });
-    if (method === "Page.handleJavaScriptDialog") return run("browsingContext.handleUserPrompt", { context: this.dialogs.get(tabId) ?? root, accept: p.accept === true, ...(p.promptText ? { userText: text(p.promptText, "promptText") } : {}) });
+    if (method === "Page.handleJavaScriptDialog") return run("browsingContext.handleUserPrompt", { context: this.dialogs.get(tabId) ?? root, accept: p.accept === true, ...(p.promptText !== undefined ? { userText: text(p.promptText, "promptText") } : {}) });
     if (typeof p.agentFrameId === "string" && p.agentFrameId !== "main") {
       context = await resolveFirefoxFrame(run, root, p.agentFrameId);
       this.frameTabs.set(context, tabId);
@@ -317,25 +335,28 @@ export class FirefoxBackend {
     const context = this.contexts.get(tabId);
     const deadlineAt = Date.now() + 1250;
     const cleanup = async <K extends keyof Commands>(method: K, params: BidiParams<K>) => { await beforeDeadline(() => this.send(method, params, 1500), deadlineAt, { tabId, method, phase: "Firefox detach" }).catch(error => { if (record(error).code === "TIMEOUT") throw error; }); };
-    if (context) {
-      await cleanup("input.releaseActions", { context });
-      await cleanup("script.evaluate", { target: { context }, awaitPromise: false, expression: "document.removeEventListener('click',globalThis.__opencodeFileGuard,true);delete globalThis.__opencodeFileGuard" });
-    }
-    const preload = this.preloads.get(tabId);
-    if (preload) await cleanup("script.removePreloadScript", { script: preload });
-    this.preloads.delete(tabId);
-    for (const script of this.environmentPreloads.get(tabId) ?? []) await cleanup("script.removePreloadScript", { script });
-    this.environmentPreloads.delete(tabId);
-    this.contexts.delete(tabId);
-    this.dialogs.delete(tabId);
-    for (const [child, owner] of this.frameTabs) if (owner === tabId) { this.frameTabs.delete(child); for (const [id, object] of this.objects) if (object.context === child) this.objects.delete(id); }
-    for (const [id, r] of this.objects) if (r.context === context) this.objects.delete(id);
-    if (!this.contexts.size) await this.close();
+    try {
+      if (context) {
+        await cleanup("input.releaseActions", { context });
+        await cleanup("script.evaluate", { target: { context }, awaitPromise: false, expression: "document.removeEventListener('click',globalThis.__opencodeFileGuard,true);delete globalThis.__opencodeFileGuard" });
+      }
+      const preload = this.preloads.get(tabId);
+      if (preload) await cleanup("script.removePreloadScript", { script: preload });
+      for (const script of this.environmentPreloads.get(tabId) ?? []) await cleanup("script.removePreloadScript", { script });
+    } finally { this.dropTab(tabId, context); if (!this.contexts.size) await this.close(); }
     return {};
   }
   async close() {
-    if (this.sessionId && this.socket?.readyState === 1) await this.send("session.end", {}, 1000).catch(() => {});
-    if (this.endpoint) this.writeSessionId(this.endpoint, null);
+    let endedCleanly = !this.sessionId && !this.hasPersistedSession;
+    if (this.sessionId && this.socket?.readyState === 1) {
+      endedCleanly = await this.send("session.end", {}, 1000).then(() => true, () => false);
+    }
+    // Keep the persisted BiDi session ID if session.end failed or the socket had already dropped,
+    // so the next connect() can terminate the orphaned session instead of locking the port.
+    if (this.endpoint && endedCleanly) {
+      this.writeSessionId(this.endpoint, null);
+      this.hasPersistedSession = false;
+    }
     this.sessionId = null;
     this.downloadCapabilities = { started: false, completed: false };
     this.socket?.close(); this.ready = null;

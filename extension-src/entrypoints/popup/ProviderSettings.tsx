@@ -2,7 +2,7 @@ import { useEffect,useState } from "react";
 import { createPortal } from "react-dom";
 import { decisionChoice,decisionChoices,decisionFamilies,decisionServices } from "../../../src/shared/decision-catalog.ts";
 import { t } from "../../i18n";
-import { sendMessage } from "./api";
+import { clearSharedMessages,sendMessage } from "./api";
 import type { DecisionSettings } from "./decision-types";
 
 const providerMessages = new Map<string, string>([
@@ -77,11 +77,11 @@ export default function ProviderSettings() {
         if (!response.result) throw new Error(t("cannotConnect"));
         setTest(response.result); setError(!response.result.ok);
         setMessage(response.result.message ? translateProviderMessage(response.result.message) : t("testFailed"));
-        if (response.result.ok && response.result.settings) { setSettings(response.result.settings); setApiKey(""); }
+        if (response.result.ok && response.result.settings) { clearSharedMessages(); setSettings(response.result.settings); setApiKey(""); }
       } else {
         const response = await sendMessage<{ result?: DecisionSettings }>({ type: "SET_DECISION_SETTINGS", settings: next });
         if (!response.result) throw new Error(t("cannotSaveReconnect"));
-        setSettings(response.result); setApiKey(""); setMessage(t("decisionOff"));
+        clearSharedMessages(); setSettings(response.result); setApiKey(""); setMessage(t("decisionOff"));
       }
     } catch (cause) { setError(true); setMessage(cause instanceof Error ? cause.message : t("cannotSaveSettings")); }
     finally { setBusy(false); }
@@ -89,9 +89,14 @@ export default function ProviderSettings() {
   async function removeKey() {
     setBusy(true);
     try {
-      const response = await sendMessage<{ result?: DecisionSettings }>({ type: "REMOVE_DECISION_KEY" });
+      const targetRoute = settings.route;
+      const response = await sendMessage<{ result?: DecisionSettings }>({ type: "REMOVE_DECISION_KEY", route: targetRoute });
       if (!response.result) throw new Error(t("cannotRemoveKey"));
-      setSettings(response.result); setApiKey(""); setTest(null); setError(false);
+      clearSharedMessages();
+      const updated = response.result;
+      if (updated.route === targetRoute) setSettings(updated);
+      else setSettings(current => ({ ...current, ready: false, credentialRoutes: updated.credentialRoutes, credentialConfigured: updated.credentialRoutes?.includes(current.route) ?? false }));
+      setApiKey(""); setTest(null); setError(false);
       setMessage(t("keyRemoved"));
     } catch { setError(true); setMessage(t("removeKeyFailure")); }
     finally { setBusy(false); }

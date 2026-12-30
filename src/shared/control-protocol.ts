@@ -27,7 +27,7 @@ export interface ComponentVersion {
 }
 
 export interface ControlStatus {
-  supported: true;
+  supported: boolean;
   protocolVersion: 2;
   enabled: boolean;
   state: string;

@@ -42,7 +42,7 @@ export function createController({ dir }: { dir: string }) {
       for (const harness of harnessControls(dir)) components.push({ component: "harness-adapter",version: harness.version,
         state: harness.version === desired.version ? "current" : "draining",label: harness.harness });
     } catch { components.push({ component: "active-worker",version: null,state: "unknown" }); }
-    return { supported: true,protocolVersion: 2,enabled: update.enabled,state: update.state ?? "ready",desired,fallback: activation.fallback ?? null,
+    return { supported: update.supported,protocolVersion: 2,enabled: update.enabled,state: update.state ?? "ready",desired,fallback: activation.fallback ?? null,
       staged: activation.stagedRelease ? { ...activation.stagedRelease,contractVersion: desired.contractVersion } : null,components,
       jobs: jobs.status() as ControlStatus["jobs"],blockerCount: Number(record(update).blockerCount ?? 0),...(update.reason ? { reason: update.reason } : {}) };
   }
@@ -56,7 +56,10 @@ export function createController({ dir }: { dir: string }) {
     if (method === "control.reconcile") return jobs.start("reconcile");
     if (method === "control.reconnect") return jobs.start("reconnect", { target: params.target });
     if (method === "control.diagnose") return jobs.start("diagnose");
-    if (method === "control.configure") return updater.configure(params.enabled === true);
+    if (method === "control.configure") {
+      await updater.configure(params.enabled === true);
+      return status(params);
+    }
     return undefined;
   }
   return { capabilities,status,handle };

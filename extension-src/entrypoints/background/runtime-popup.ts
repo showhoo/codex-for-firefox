@@ -1,7 +1,7 @@
 import type { Browser } from "wxt/browser";
 import { browser as chrome } from "wxt/browser";
 import { versionNotice } from "../../version-status.ts";
-import { connectionPanelMessage } from "./connection-panel.ts";
+import { connectionPanelMessage,isExtensionPanelSender } from "./connection-panel.ts";
 import { NativeRpc } from "./native-rpc.ts";
 import { popupMessageSchema,uploadMessageSchema } from "./popup-schema.ts";
 import type { BackgroundRuntimeDependencies as Dependencies } from "./types.ts";
@@ -59,6 +59,30 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, sendResponse) => {
         uploadConsent.message(upload.data, sender).then((result: unknown) => sendResponse({ result })).catch((error: unknown) => sendResponse({ error: errorMessage(error) }));
         return true;
     }
+    if (message?.type === "OPENCODE_CURSOR_ARRIVED") {
+        if (sender.id !== chrome.runtime.id) return false;
+        const tabId = sender.tab?.id;
+        const cursorId = typeof message.cursorId === "string" && message.cursorId.length > 0 ? message.cursorId : "default";
+        const moveSequence = message.moveSequence;
+        if (tabId !== undefined && Number.isInteger(tabId) && moveSequence !== undefined) {
+            const waiter = cursorArrivalWaiters.get(cursorWaiterKey(tabId, cursorId, moveSequence));
+            if (waiter)
+                waiter();
+        }
+        sendResponse({ ok: true });
+        return true;
+    }
+    if (message?.type === "OPENCODE_GET_CURSOR_STATE") {
+        if (sender.id !== chrome.runtime.id) return false;
+        const tabId = sender.tab?.id;
+        const states = tabId !== undefined && Number.isInteger(tabId) ? currentCursorStates(tabId) : [];
+        sendResponse({ state: states[0] ?? null, states });
+        return true;
+    }
+    if (!isExtensionPanelSender(sender, chrome.runtime.id, chrome.runtime.getURL("/popup.html"))) {
+        sendResponse({ ok: false, error: "Open settings from the extension panel" });
+        return false;
+    }
     if (message?.type === "SNOOZE_VERSION_NOTICE") {
         const notice = versionNotice(chrome.runtime.getManifest().version, hostStatus);
         if (!notice) {
@@ -113,7 +137,14 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, sendResponse) => {
         const method = decisionMethods[message.type];
         if (!method)
             return false;
-        rpc.request(method, message.type === "TEST_DECISION_CONNECTION" ? { settings: message.settings, ...(message.apiKey ? { apiKey: message.apiKey } : {}) } : message.type === "SET_DECISION_SETTINGS" ? message.settings ?? {} : { usage: message.usage }, { observer: method === "decision.status" })
+        const decisionPayload = message.type === "TEST_DECISION_CONNECTION"
+            ? { settings: message.settings, ...(message.apiKey ? { apiKey: message.apiKey } : {}) }
+            : message.type === "SET_DECISION_SETTINGS"
+                ? message.settings ?? {}
+                : message.type === "REMOVE_DECISION_KEY"
+                    ? (message.route ? { route: message.route } : {})
+                    : { usage: message.usage };
+        rpc.request(method, decisionPayload, { observer: method === "decision.status" })
             .then((result) => sendResponse({ result }))
             .catch((error) => sendResponse({ error: errorMessage(error) }));
         return true;
@@ -155,24 +186,6 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, sendResponse) => {
         rpc.request("semantic.deleteModel", { modelId: typeof message.modelId === "string" ? message.modelId : undefined })
             .then((semantic) => sendResponse({ semantic: sanitizeSemanticForPopup(semantic) }))
             .catch((error) => sendResponse({ error: errorMessage(error) }));
-        return true;
-    }
-    if (message?.type === "OPENCODE_CURSOR_ARRIVED") {
-        const tabId = sender.tab?.id;
-        const cursorId = typeof message.cursorId === "string" && message.cursorId.length > 0 ? message.cursorId : "default";
-        const moveSequence = message.moveSequence;
-        if (tabId !== undefined && Number.isInteger(tabId) && moveSequence !== undefined) {
-            const waiter = cursorArrivalWaiters.get(cursorWaiterKey(tabId, cursorId, moveSequence));
-            if (waiter)
-                waiter();
-        }
-        sendResponse({ ok: true });
-        return true;
-    }
-    if (message?.type === "OPENCODE_GET_CURSOR_STATE") {
-        const tabId = sender.tab?.id;
-        const states = tabId !== undefined && Number.isInteger(tabId) ? currentCursorStates(tabId) : [];
-        sendResponse({ state: states[0] ?? null, states });
         return true;
     }
     return false;

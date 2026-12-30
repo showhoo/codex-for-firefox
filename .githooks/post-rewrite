@@ -1,0 +1,7 @@
+#!/bin/sh
+# A rebase or amend replays commits after post-checkout ran on the base commit,
+# so bring the local bundle and native host back in step with the final tree.
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ -f "$root/src/cli/index.ts" ] || exit 0
+command -v bun >/dev/null 2>&1 || exit 0
+bun "$root/src/cli/index.ts" sync --quiet --if-linked || true

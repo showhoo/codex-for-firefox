@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { npmMetadata } from "../control/npm-client.ts";
+import { parseRuntimeActivation } from "../control/state.ts";
 import { createRuntimeUpdater,installGlobalRelease,newerRelease,releaseVersion } from "../control/update.ts";
+import { desiredRuntime } from "../shared/runtime-config.ts";
 import { record } from "../shared/values.ts";
 import { nativeCodexMcpEnabled } from "./configuration.ts";
 import { detectHarnesses } from "./harnesses.ts";
@@ -20,18 +22,19 @@ export async function publishedVersion(metadata: () => Promise<unknown> = npmMet
   return data.version;
 }
 export async function installPublishedUpdate(dir: string, {
-  latest = publishedVersion, updater = createRuntimeUpdater({ dir }), globalInstall = installGlobalRelease, refreshSkills = refreshInstalledSkills, refreshMarketplace = refreshBrowserMarketplace,
-}: { latest?: typeof publishedVersion; updater?: ReturnType<typeof createRuntimeUpdater>; globalInstall?: typeof installGlobalRelease; refreshSkills?: typeof refreshInstalledSkills; refreshMarketplace?: typeof refreshBrowserMarketplace } = {}) {
+  latest = publishedVersion, updater = createRuntimeUpdater({ dir }), globalInstall = installGlobalRelease, refreshSkills = refreshInstalledSkills, refreshMarketplace = refreshBrowserMarketplace, approvedMajor = false,
+}: { latest?: typeof publishedVersion; updater?: ReturnType<typeof createRuntimeUpdater>; globalInstall?: typeof installGlobalRelease; refreshSkills?: typeof refreshInstalledSkills; refreshMarketplace?: typeof refreshBrowserMarketplace; approvedMajor?: boolean } = {}) {
   const before = updater.status({ includeParticipants: false });
   if (!before.supported || !releaseVersion(before.installedVersion)) return { ok: false, code: "unmanaged_runtime" };
   const version = await latest();
-  if (newerRelease(before.installedVersion, version)) return { ok: true, code: "updated", version: before.installedVersion };
-  await updater.tick(version, { manual: true });
+  if (!newerRelease(version, before.installedVersion) && before.stagedVersion !== version) return { ok: true, code: "already_current", version: before.installedVersion };
+  await updater.tick(version, { manual: true, approvedMajor });
   const status = updater.status({ includeParticipants: false });
-  if (status.state === "retry" || status.state === "reconnect_required") return { ok: false, code: status.state };
+  if (status.state === "approval_required") return { ok: false, code: "major_approval_required", version };
+  if (status.state === "retry" || status.state === "reconnect_required" || status.state === "failed") return { ok: false, code: status.state, version };
   await globalInstall(version);
-  const activation = record(JSON.parse(fs.readFileSync(path.join(dir, "runtime.json"), "utf8")) as unknown), staged = record(activation.stagedRelease);
-  const root = staged.version === version ? staged.root : activation.root;
+  const activation = parseRuntimeActivation(JSON.parse(fs.readFileSync(path.join(dir, "runtime.json"), "utf8")) as unknown);
+  const root = activation.stagedRelease?.version === version ? activation.stagedRelease.root : desiredRuntime(activation).root;
   if (typeof root === "string") refreshSkills(root);
   const marketplace = await refreshMarketplace({ version, dir });
   return { ok: true, code: status.stagedVersion ? "update_waiting" : "updated", version, marketplace };

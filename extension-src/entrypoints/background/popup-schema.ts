@@ -6,6 +6,7 @@ export const popupMessageSchema = z.looseObject({
   params: z.optional(z.record(z.string(), z.unknown())),
   settings: z.optional(z.record(z.string(), z.unknown())),
   apiKey: z.optional(z.string()),
+  route: z.optional(z.enum(["typesafe", "openrouter", "openai"])),
   label: z.optional(z.nullable(z.string())),
   enabled: z.optional(z.boolean()),
   token: z.optional(z.string()),

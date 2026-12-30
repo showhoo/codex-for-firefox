@@ -163,6 +163,7 @@ test("planFirefoxLauncher plans idempotent launcher script without writing durin
     expect(plan!.changes).toHaveLength(1);
     expect(plan!.changes[0]!.before).toBeNull();
     expect(plan!.changes[0]!.after).toContain("--remote-debugging-port 9223");
+    if (process.platform === "win32") expect(plan!.changes[0]!.after).toContain("%*");
     expect(fs.existsSync(plan!.launcherPath)).toBe(false);
   } finally {
     if (previousExe === undefined) delete process.env.CODEX_FIREFOX_FIREFOX_EXECUTABLE;
@@ -296,6 +297,7 @@ test("buildHelperScriptContent omits /T during graceful Windows close and escala
   expect(script).toContain('execFileSync("taskkill", ["/PID", String(pid)]');
   expect(script).not.toContain('execFileSync("taskkill", ["/T", "/PID"');
   expect(script).toContain('execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)]');
+  expect(script).toContain('process.kill(pid, "SIGKILL")');
   expect(script).toContain('cfg.platform === "win32" ? 4000 : 10000');
 });
 

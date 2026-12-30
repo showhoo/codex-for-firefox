@@ -80,7 +80,7 @@ async function main() {
         for (const pid of pids) {
           // Omit /T during graceful close: multi-process Firefox has headless children
           // that cannot receive WM_CLOSE, which causes "taskkill /T" to abort before closing the parent window.
-          try { execFileSync("taskkill", ["/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 2500 }); }
+          try { execFileSync("taskkill", ["/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 4000 }); }
           catch {
             try { execFileSync("powershell", ["-NoProfile", "-Command", "$p = Get-Process -Id " + Number(pid) + " -ErrorAction SilentlyContinue; if ($p) { $p.CloseMainWindow() | Out-Null }"], { stdio: "ignore", windowsHide: true, timeout: 4000 }); } catch {}
           }
@@ -96,7 +96,10 @@ async function main() {
       if (cfg.platform === "win32" && pids.some(alive)) {
         for (const pid of pids) {
           if (alive(pid)) {
-            try { execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 3000 }); } catch {}
+            try { execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore", windowsHide: true, timeout: 6000 }); } catch {}
+          }
+          if (alive(pid)) {
+            try { process.kill(pid, "SIGKILL"); } catch {}
           }
         }
         const forceDeadline = Date.now() + 4000;

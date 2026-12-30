@@ -39,7 +39,8 @@ export async function runBrowserBroker(dir: string) {
     throw Object.assign(new Error(`No installed runtime supports browser contract ${contractVersion}`), { code: "extension_upgrade_required" });
   };
   let release = selected(), child: ChildProcessWithoutNullStreams | null = null, closing = false, swapping = false, maintenanceRunning = false, extensionVersion: string | null = null, lastMaintenanceAt = 0;
-  const extensionRequests = new Set<RpcId>(), childRequests = new Set<RpcId>(), profileHelloRequests = new Set<RpcId>();
+  let lastProfileHelloParams: Record<string, unknown> | null = null;
+  const extensionRequests = new Set<RpcId>(), childRequests = new Set<RpcId>(), profileHelloRequests = new Set<RpcId>(), internalRequests = new Set<string>();
   const probes = new Map<string, { resolve(value: Record<string, unknown> | null): void; timer: ReturnType<typeof setTimeout> }>();
   const lease = createParticipant(dir, "host", release.version, release.root, { contractVersion: release.contractVersion, harness: "browser" });
 
@@ -65,7 +66,7 @@ export async function runBrowserBroker(dir: string) {
     extensionRequests.clear(); childRequests.clear(); profileHelloRequests.clear();
   }
 
-  function startWorker(next = selected()) {
+  function startWorker(next = selected(), { replayProfileHello = true } = {}) {
     release = next;
     const desired = desiredRuntime(activation());
     const entry = path.join(release.root, "native-host", "dist", "runtime.js");
@@ -74,8 +75,14 @@ export async function runBrowserBroker(dir: string) {
     child = worker;
     lease.publish({ root: release.root,version: release.version,contractVersion: release.contractVersion,
       desiredVersion: desired.version,draining: desired.root !== release.root });
+    if (replayProfileHello && lastProfileHelloParams && worker.stdin.writable) {
+      const replayId = `controller-hello-${randomUUID()}`;
+      internalRequests.add(replayId);
+      void writeFrame(worker.stdin, { jsonrpc: "2.0", id: replayId, method: "profile.hello", params: lastProfileHelloParams }).catch(() => { internalRequests.delete(replayId); });
+    }
     const output = new FrameDecoder({ onMessage: value => {
       const message = record(value) as RpcMessage;
+      if (typeof message.id === "string" && internalRequests.delete(message.id) && !message.method) return;
       if (typeof message.id === "string" && probes.has(message.id) && !message.method) {
         const probe = probes.get(message.id)!; probes.delete(message.id); clearTimeout(probe.timer); probe.resolve(record(message.result)); return;
       }
@@ -95,6 +102,7 @@ export async function runBrowserBroker(dir: string) {
       if (child !== worker) return;
       child = null;
       failForwarded();
+      internalRequests.clear();
       for (const probe of probes.values()) { clearTimeout(probe.timer); probe.resolve(null); } probes.clear();
       if (!closing) { try { startWorker(selected()); } catch (error) { process.stderr.write(`[controller] ${error instanceof Error ? error.message : String(error)}\n`); fatal(); } }
     });
@@ -108,7 +116,7 @@ export async function runBrowserBroker(dir: string) {
     if (method === "runtime.updateConfigure") method = "control.configure";
     if (method === "runtime.updateStatus") {
       const status = controller.status({ extensionVersion });
-      return { supported: true,enabled: status.enabled,state: status.state,targetVersion: status.staged?.version ?? status.desired.version,
+      return { supported: status.supported,enabled: status.enabled,state: status.state,targetVersion: status.staged?.version ?? status.desired.version,
         installedVersion: status.desired.version,stagedVersion: status.staged?.version,loadedVersions: status.components.filter(item => item.component === "active-worker").map(item => item.version).filter(Boolean),
         blockerCount: status.blockerCount,reason: status.reason,components: status.components,controllerVersion: status.components.find(item => item.component === "controller")?.version };
     }
@@ -119,12 +127,13 @@ export async function runBrowserBroker(dir: string) {
   async function route(value: unknown) {
     const message = record(value) as RpcMessage;
     if (message.method === "profile.hello") {
+      lastProfileHelloParams = record(message.params);
       const nextContract = browserContractFromHello(message.params);
       try {
         const nextRelease = selected(nextContract);
         extensionContractVersion = nextContract;
         if (nextRelease.root !== release.root) {
-          const previous = child; child = null; previous?.kill("SIGTERM"); startWorker(nextRelease);
+          const previous = child; child = null; previous?.kill("SIGTERM"); startWorker(nextRelease, { replayProfileHello: false });
         }
       } catch (error) {
         const fields = record(error);

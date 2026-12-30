@@ -4,12 +4,17 @@ import { runtimeSetupCommand } from "../../runtime-update.ts";
 type Capabilities = { protocolVersion?: number; methods?: string[] };
 const capabilityCache = new WeakMap<NativeRpc, { generation: number; value: Capabilities }>();
 
+export function isExtensionPanelSender(sender: { id?: string; tab?: { url?: string }; url?: string; frameId?: number }, extensionId: string, panelUrl?: string) {
+  const clean = (value?: string) => value?.split(/[?#]/)[0];
+  const ownPanelTab = Boolean(panelUrl && clean(sender.url) === panelUrl && clean(sender.tab?.url) === panelUrl && sender.frameId === 0);
+  return sender.id === extensionId && (!sender.tab || ownPanelTab);
+}
+
 /** Connection controls are restricted to our panel, never content scripts or pages. */
 export async function connectionPanelMessage(message: { type: string; params?: Record<string, unknown>; enabled?: unknown }, sender: { id?: string; tab?: { url?: string }; url?: string; frameId?: number }, dependencies: {
   extensionId: string; panelUrl?: string; rpc: NativeRpc; idle(): boolean;
 }) {
-  const ownPanelTab = dependencies.panelUrl && sender.url === dependencies.panelUrl && sender.tab?.url === dependencies.panelUrl && sender.frameId === 0;
-  if (sender.id !== dependencies.extensionId || sender.tab && !ownPanelTab) throw new Error("Open connection controls from the extension panel");
+  if (!isExtensionPanelSender(sender, dependencies.extensionId, dependencies.panelUrl)) throw new Error("Open connection controls from the extension panel");
   const capabilities = async () => {
     const generation = dependencies.rpc.connectionGeneration?.();
     const cached = capabilityCache.get(dependencies.rpc);

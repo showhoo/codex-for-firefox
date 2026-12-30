@@ -1,6 +1,7 @@
 import { expect,test } from "bun:test";
-import { connectionPanelMessage } from "../../extension-src/entrypoints/background/connection-panel.ts";
+import { connectionPanelMessage,isExtensionPanelSender } from "../../extension-src/entrypoints/background/connection-panel.ts";
 import { NativeRpc } from "../../extension-src/entrypoints/background/native-rpc.ts";
+import { popupMessageSchema } from "../../extension-src/entrypoints/background/popup-schema.ts";
 import { requiresRuntimeSetup,runtimeSetupCommand } from "../../extension-src/runtime-update.ts";
 
 test("legacy hosts expose one-time setup instead of an update action they cannot execute", async () => {
@@ -122,4 +123,21 @@ test("read-only panel polling does not block Firefox relaunch while mutating RPC
   expect(await statusPromise).toEqual({ ready: false, launchRequired: true });
   await connectionsPromise;
   expect(rpc.idle()).toBe(true);
+});
+
+test("popupMessageSchema accepts explicit route for REMOVE_DECISION_KEY and rejects invalid routes", () => {
+  expect(popupMessageSchema.safeParse({ type: "REMOVE_DECISION_KEY", route: "openai" }).success).toBe(true);
+  expect(popupMessageSchema.safeParse({ type: "REMOVE_DECISION_KEY", route: "openrouter" }).success).toBe(true);
+  expect(popupMessageSchema.safeParse({ type: "REMOVE_DECISION_KEY", route: "typesafe" }).success).toBe(true);
+  expect(popupMessageSchema.safeParse({ type: "REMOVE_DECISION_KEY" }).success).toBe(true);
+  expect(popupMessageSchema.safeParse({ type: "REMOVE_DECISION_KEY", route: "invalid-route" }).success).toBe(false);
+});
+
+test("isExtensionPanelSender allows popup and own top-level popup tab while rejecting content scripts and foreign senders", () => {
+  const panelUrl = "moz-extension://ext-id/popup.html";
+  expect(isExtensionPanelSender({ id: "ext-id" }, "ext-id", panelUrl)).toBe(true);
+  expect(isExtensionPanelSender({ id: "ext-id", url: `${panelUrl}?view=settings`, tab: { url: panelUrl }, frameId: 0 }, "ext-id", panelUrl)).toBe(true);
+  expect(isExtensionPanelSender({ id: "ext-id", url: "https://example.com/", tab: { url: "https://example.com/" }, frameId: 0 }, "ext-id", panelUrl)).toBe(false);
+  expect(isExtensionPanelSender({ id: "ext-id", url: panelUrl, tab: { url: panelUrl }, frameId: 1 }, "ext-id", panelUrl)).toBe(false);
+  expect(isExtensionPanelSender({ id: "other-ext" }, "ext-id", panelUrl)).toBe(false);
 });

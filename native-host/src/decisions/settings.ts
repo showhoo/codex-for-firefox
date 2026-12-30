@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -5,6 +6,25 @@ import { z } from "zod";
 import { decisionChoice,decisionServices } from "../../../src/shared/decision-catalog.ts";
 import { PRODUCT } from "../../../src/shared/product.ts";
 import { protectKey,revealKey } from "./credentials.js";
+
+function writePrivateAtomic(file: string, content: string): void {
+  const directory = path.dirname(file);
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+  if (process.platform !== "win32") fs.chmodSync(directory, 0o700);
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temp, content, { flag: "wx", mode: 0o600 });
+    const deadline = Date.now() + 1000;
+    for (;;) {
+      try { fs.renameSync(temp, file); break; }
+      catch (error) {
+        if (!["EPERM", "EBUSY", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "") || Date.now() >= deadline) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      }
+    }
+    if (process.platform !== "win32") fs.chmodSync(file, 0o600);
+  } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); }
+}
 
 export const providerSettingsSchema = z.object({
   provider: z.enum(["off", "jev", "openai-decisions"]).default("off"),
@@ -41,29 +61,21 @@ export function storeProviderKey(route: ProviderSettings["route"], key: string |
   let credentials: Record<string, string> = {};
   try { credentials = z.record(z.string(), z.string()).parse(JSON.parse(fs.readFileSync(file, "utf8"))); } catch { /* First setup. */ }
   if (key === null) delete credentials[route]; else credentials[route] = protectKey(key);
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  if (process.platform !== "win32") fs.chmodSync(path.dirname(file), 0o700);
-  const temp = `${file}.${process.pid}.tmp`;
-  try {
-    fs.writeFileSync(temp, JSON.stringify(credentials), { mode: 0o600 });
-    fs.renameSync(temp, file);
-    fs.chmodSync(file, 0o600);
-  } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); }
+  writePrivateAtomic(file, JSON.stringify(credentials));
 }
 export function getProviderSettings(): ProviderSettings {
   const file = providerSettingsPath();
-  return fs.existsSync(file) ? providerSettingsSchema.parse((JSON.parse(fs.readFileSync(file, "utf8")) as unknown)) : providerSettingsSchema.parse({});
+  if (!fs.existsSync(file)) return providerSettingsSchema.parse({});
+  try {
+    return providerSettingsSchema.parse(JSON.parse(fs.readFileSync(file, "utf8")) as unknown);
+  } catch {
+    return providerSettingsSchema.parse({});
+  }
 }
 export function configureProvider(settings: unknown): ProviderSettings {
   const validated = providerSettingsSchema.parse(settings);
   if (validated.provider !== "off" && !decisionChoice(validated)) throw new Error("Invalid provider and route");
-  const file = providerSettingsPath();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  try {
-    fs.writeFileSync(temp, JSON.stringify(validated, null, 2) + "\n", { mode: 0o600 });
-    fs.renameSync(temp, file);
-  } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); }
+  writePrivateAtomic(providerSettingsPath(), JSON.stringify(validated, null, 2) + "\n");
   return validated;
 }
 export function providerStatus() {

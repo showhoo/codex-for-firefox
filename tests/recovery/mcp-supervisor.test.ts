@@ -23,7 +23,18 @@ function fixture() {
         const end = buffer.indexOf('\\n'); if (end < 0) break;
         const message = JSON.parse(buffer.slice(0, end)); buffer = buffer.slice(end + 1);
         fs.appendFileSync(log, JSON.stringify({ method: message.method, pid: process.pid }) + '\\n');
-        if (message.method === 'tools/call') { process.exit(1); }
+        if (message.method === 'tools/call') {
+          if (message.params?.name === 'server_request_then_crash') {
+            process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: 77, method: 'sampling/createMessage', params: {} }) + '\\n');
+            setTimeout(() => process.exit(1), 20);
+            continue;
+          }
+          process.exit(1);
+        }
+        if (!message.method && message.id !== undefined) {
+          fs.appendFileSync(log, JSON.stringify({ method: 'client_reply', id: message.id, pid: process.pid }) + '\\n');
+          continue;
+        }
         if (message.id === undefined) continue;
         const result = message.method === 'initialize'
           ? { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'fixture', version: '2.0.4' } }
@@ -38,9 +49,11 @@ function fixture() {
   fs.writeFileSync(entry, `import { superviseMcp } from ${JSON.stringify(new URL("../../src/control/mcp-supervisor.ts", import.meta.url).href)}; await superviseMcp(${JSON.stringify(dir)}, []);`);
   const child = spawn(process.execPath, [entry], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   const pending = new Map<number, { resolve(value: Message): void; reject(error: Error): void; timer: ReturnType<typeof setTimeout> }>();
+  const serverCalls: Message[] = [];
   let nextId = 1, stderr = "";
   child.stderr.on("data", chunk => { stderr += chunk; });
   child.stdout.on("data", lines(message => {
+    if (message.method && message.id !== undefined) { serverCalls.push(message); return; }
     const request = typeof message.id === "number" ? pending.get(message.id) : undefined;
     if (request) { clearTimeout(request.timer); pending.delete(message.id as number); request.resolve(message); }
   }));
@@ -56,8 +69,8 @@ function fixture() {
       pending.set(id, { resolve, reject, timer }); send({ jsonrpc: "2.0", id, method, params });
     });
   };
-  return { dir, request, send,
-    records: () => fs.readFileSync(log, "utf8").trim().split("\n").map(line => JSON.parse(line) as { method: string; pid: number }),
+  return { dir, request, send, serverCalls,
+    records: () => fs.readFileSync(log, "utf8").trim().split("\n").map(line => JSON.parse(line) as { method: string; pid: number; id?: string | number }),
     async close() {
       child.stdin.end();
       const deadline = setTimeout(() => child.kill(), 2000);
@@ -102,5 +115,31 @@ test("concurrent catalog requests share one replacement worker without replaying
     assert.equal(records.filter(row => row.method === "spawn").length, 2);
     assert.equal(records.filter(row => row.method === "notifications/initialized").length, 2);
     assert.equal(records.filter(row => row.method === "tools/call").length, 1);
+  } finally { await f.close(); }
+});
+
+test("crashed worker with pending server request releases inFlight and ignores delayed client reply", async () => {
+  const f = fixture();
+  try {
+    await initialize(f);
+    f.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    const interrupted = await f.request("tools/call", { name: "server_request_then_crash", arguments: {} });
+    assert.match(JSON.stringify(interrupted.error), /exited.*not replayed/);
+    assert.equal(f.serverCalls.length, 1);
+    const leakedId = f.serverCalls[0]!.id;
+
+    // Participant lease must drop back to inFlight === 0 once the worker dies.
+    const participants = fs.readdirSync(path.join(f.dir, "participants"));
+    const lease = JSON.parse(fs.readFileSync(path.join(f.dir, "participants", participants[0]!), "utf8"));
+    assert.equal(lease.inFlight, 0);
+
+    // Spawn a fresh replacement worker, then deliver the stale client reply for the dead worker.
+    const tools = await f.request("tools/list");
+    assert.equal((tools.result as { tools: unknown[] }).tools.length, 4);
+    f.send({ jsonrpc: "2.0", id: leakedId, result: { stale: true } });
+    await f.request("tools/list");
+    assert.equal(f.records().filter(row => row.method === "client_reply").length, 0);
+    const afterLease = JSON.parse(fs.readFileSync(path.join(f.dir, "participants", participants[0]!), "utf8"));
+    assert.equal(afterLease.inFlight, 0);
   } finally { await f.close(); }
 });

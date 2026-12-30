@@ -78,7 +78,7 @@ export default function MemoryView({ view = "overview", onView, viewButtonRef, o
   const [memoryBusy, setMemoryBusy] = useState(false);
   const [memoryFeedback, setMemoryFeedback] = useState("");
   const [quotaValue, setQuotaValue] = useState(100);
-  const [purgeDays, setPurgeDays] = useState(7);
+  const [purgeDays, setPurgeDays] = useState("7");
   const [scope, setScope] = useState("current");
   const [selectedProfiles, setSelectedProfiles] = useState<string[]>([]);
   const dirty = useRef({ quota: false, purge: false });
@@ -91,7 +91,7 @@ export default function MemoryView({ view = "overview", onView, viewButtonRef, o
   useEffect(() => {
     if (!status) return;
     if (!dirty.current.quota) setQuotaValue(Math.round(status.quota_bytes / MB));
-    if (!dirty.current.purge) setPurgeDays(status.purge_days);
+    if (!dirty.current.purge) setPurgeDays(String(status.purge_days));
   }, [status]);
 
   useEffect(() => () => {
@@ -168,7 +168,7 @@ export default function MemoryView({ view = "overview", onView, viewButtonRef, o
     ["memory-executions", executions, t("executions")],
     ["memory-negatives", negativeActions, t("negativeLessons")],
     ["memory-indexed", indexed, t("indexed")],
-    ["memory-awaiting", unindexed, unindexed === 1 ? t("awaitingIndex") : t("awaitingIndex")],
+    ["memory-awaiting", unindexed, t("awaitingIndex")],
   ] as const, [executions, negativeActions, indexed, unindexed]);
 
   const healthLine = useMemo(() => {
@@ -191,6 +191,19 @@ export default function MemoryView({ view = "overview", onView, viewButtonRef, o
     if (replayAttempts === 0 && v2Chains > 0) return t("replayNotAttempted");
     return "";
   }, [status, enabled, usage?.replay_fallbacks, usage?.replay_rejections, usage?.replay_rejections_by_reason, replayAttempts, v2Chains]);
+
+  const commitPurgeDays = () => {
+    if (!dirty.current.purge) return;
+    const trimmed = purgeDays.trim();
+    const parsed = /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 365) {
+      void updateConfig({ purge_days: parsed }, t("purgeAfter", String(parsed)));
+    } else {
+      dirty.current.purge = false;
+      if (status) setPurgeDays(String(status.purge_days));
+      setMemoryFeedback(t("purgeInvalid"));
+    }
+  };
 
   if (view === "summary") return <section className="home-memory"><div className="section-heading"><h2>{t("activityMemory")}</h2><button ref={viewButtonRef} className="text-button" type="button" onClick={onView}>{t("viewActivity")}</button></div><p>{!available || loadError ? t("historyUnavailable") : !status ? t("memoryChecking") : v2Actions ? t("memoryCounts", [String(v2Actions), String(v2Chains)]) : t("noSavedActions")}</p></section>;
   if (view === "toggle") return <section className="setting-row memory-toggle-row"><div><h2>{t("actionMemory")}</h2><small>{t("saveActionsLocally")}</small></div><button id="memory-enabled" type="button" role="switch" aria-checked={enabled} aria-label={t("actionMemory")} className={`switch${enabled ? " on" : ""}`} disabled={!status || memoryBusy} onClick={() => void runMemoryAction(enabled ? "memory.disable" : "memory.enable", t(enabled ? "memoryDisabled" : "memoryEnabled"))}><span /></button>{(loadError || memoryFeedback) && <p role="status">{loadError ? t("memoryUnavailable") : memoryFeedback}</p>}</section>;
@@ -253,10 +266,7 @@ export default function MemoryView({ view = "overview", onView, viewButtonRef, o
         </div>
         <div className="memory-actions">
           <label className="purge-label" htmlFor="purge-days">{t("removeAfter")}</label>
-          <input id="purge-days" className="purge-days" type="number" min="1" max="365" value={purgeDays} disabled={!status || memoryBusy} onChange={(event) => { dirty.current.purge = true; setPurgeDays(Number(event.target.value)); }} onBlur={() => {
-            if (Number.isInteger(purgeDays) && purgeDays >= 1 && purgeDays <= 365) void updateConfig({ purge_days: purgeDays }, t("purgeAfter", String(purgeDays)));
-            else setMemoryFeedback(t("purgeInvalid"));
-          }} />
+          <input id="purge-days" className="purge-days" type="number" min="1" max="365" value={purgeDays} disabled={!status || memoryBusy} onChange={(event) => { dirty.current.purge = true; setPurgeDays(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commitPurgeDays(); } }} onBlur={commitPurgeDays} />
           <span className="purge-unit">{t("days")}</span>
           <button id="prune-now" className="button" type="button" disabled={!status || memoryBusy} onClick={() => void runMemoryAction("memory.prune", t("cleanupComplete"))}>{t("cleanupNow")}</button>
         </div>

@@ -21,7 +21,8 @@ export function npmNode() {
 
 export function npmCliFile() {
   const candidates = [process.env.npm_execpath, path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js")];
-  for (const directory of (process.env.PATH ?? "").split(path.delimiter).filter(Boolean)) {
+  for (const rawDirectory of (process.env.PATH ?? "").split(path.delimiter).filter(Boolean)) {
+    const directory = rawDirectory.replace(/^"|"$/g, "");
     candidates.push(path.join(directory, "node_modules/npm/bin/npm-cli.js"));
     try { candidates.push(fs.realpathSync(path.join(directory, "npm"))); } catch { /* Next installation. */ }
   }

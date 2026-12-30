@@ -4,10 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { saveAndTestProvider } from "../../native-host/src/decisions/connection.ts";
-import { configureProvider, credentialPath, providerKey, providerStatus, storeProviderKey } from "../../native-host/src/decisions/settings.ts";
+import { configureProvider, credentialPath, getProviderSettings, providerKey, providerSettingsPath, providerStatus, storeProviderKey } from "../../native-host/src/decisions/settings.ts";
 import { decisionUsage, recordDecision } from "../../native-host/src/decisions/usage.ts";
 import { selectRecipe } from "../../native-host/src/decisions/recipes.ts";
-import { decide } from "../../native-host/src/decisions/index.ts";
+import { decide, handleDecisionHostMethod } from "../../native-host/src/decisions/index.ts";
 
 const settings = { provider: "jev" as const, route: "openrouter" as const, shareText: true, shareImages: false, keyEnv: "SYNTHETIC_DECISION_KEY" };
 let root: string;
@@ -121,4 +121,30 @@ test("providerStatus reports a stored credential without decrypting it", () => {
     if (previous === undefined) delete process.env.AGENT_BROWSER_PROVIDER_DIR; else process.env.AGENT_BROWSER_PROVIDER_DIR = previous;
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("decision.removeKey deletes only the requested route key while preserving other stored routes", async () => {
+  const openrouterKey = `or-${randomUUID()}`;
+  const openaiKey = `oa-${randomUUID()}`;
+  configureProvider({ provider: "jev", route: "openrouter", shareText: true, shareImages: false });
+  storeProviderKey("openrouter", openrouterKey);
+  storeProviderKey("openai", openaiKey);
+
+  const status = await handleDecisionHostMethod("decision.removeKey", { route: "openai" }) as ReturnType<typeof providerStatus>;
+  expect(status.route).toBe("openrouter");
+  expect(status.credentialRoutes).toContain("openrouter");
+  expect(status.credentialRoutes).not.toContain("openai");
+  expect(providerKey({ provider: "jev", route: "openrouter", shareText: true, shareImages: false, keyEnv: "SYNTHETIC_OR" })).toBe(openrouterKey);
+  expect(providerKey({ provider: "openai-decisions", route: "openai", shareText: true, shareImages: false, keyEnv: "SYNTHETIC_OA" })).toBeUndefined();
+}, 15000);
+
+test("corrupted provider settings.json falls back cleanly to defaults and allows re-saving", () => {
+  fs.mkdirSync(path.dirname(providerSettingsPath()), { recursive: true });
+  fs.writeFileSync(providerSettingsPath(), "{truncated-json");
+  expect(getProviderSettings().provider).toBe("off");
+  expect(providerStatus().ready).toBe(false);
+
+  const recovered = configureProvider({ provider: "jev", route: "openrouter", shareText: true, shareImages: false });
+  expect(recovered.provider).toBe("jev");
+  expect(getProviderSettings().provider).toBe("jev");
 });

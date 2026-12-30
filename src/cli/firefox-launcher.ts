@@ -32,7 +32,7 @@ export function planFirefoxLauncher(targetDir: string, port = DEFAULT_FIREFOX_RE
   let content = `#!/usr/bin/env sh\nexec "${executablePath}" --remote-debugging-port ${port} "$@"\n`;
   if (process.platform === "win32") {
     fileName = "launch-firefox.cmd";
-    content = `@echo off\r\nstart "" "${executablePath}" --remote-debugging-port ${port}\r\n`;
+    content = `@echo off\r\nstart "" "${executablePath}" --remote-debugging-port ${port} %*\r\n`;
   } else if (process.platform === "darwin") {
     fileName = "launch-firefox.command";
     const appMatch = executablePath.match(/^(.*?\.app)(?:\/|$)/);

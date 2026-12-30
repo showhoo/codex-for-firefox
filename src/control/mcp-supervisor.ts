@@ -23,20 +23,29 @@ export async function superviseMcp(dir: string, args = process.argv.slice(2)) {
   let init: Record<string, unknown> | null = null;
   let clientInitialized = false;
   let closed = false;
-  const serverRequests = new Map<string, { original: string | number }>();
+  const serverRequests = new Map<string, { original: string | number; worker: McpWorker }>();
   const write = (message: Message) => process.stdout.write(JSON.stringify(message) + "\n");
+
+  function releaseServerRequests(deadWorker: McpWorker) {
+    for (const [id, entry] of serverRequests) {
+      if (entry.worker !== deadWorker) continue;
+      serverRequests.delete(id);
+      participant.leave();
+    }
+  }
 
   function start(): Promise<McpWorker> {
     if (starting) return starting;
     if (worker?.alive) return Promise.resolve(worker);
     const child = new McpWorker(release.root, args, env, message => {
+      if (!child.alive) return;
       if (message.method && message.id !== undefined) {
         const id = `${child.identity}:${message.id}`;
-        serverRequests.set(id, { original: message.id });
+        serverRequests.set(id, { original: message.id, worker: child });
         participant.publish({ inFlight: participant.state.inFlight + 1 });
         write({ ...message, id });
       } else write(message);
-    });
+    }, releaseServerRequests);
     worker = child;
     starting = (async () => {
       try {
@@ -52,7 +61,13 @@ export async function superviseMcp(dir: string, args = process.argv.slice(2)) {
   async function dispatch(message: Message) {
     if (!message.method) {
       const routed = serverRequests.get(String(message.id));
-      if (routed && worker) { serverRequests.delete(String(message.id)); worker.send({ ...message, id: routed.original }); participant.leave(); }
+      if (routed) {
+        serverRequests.delete(String(message.id));
+        if (worker === routed.worker && worker.alive) {
+          try { worker.send({ ...message, id: routed.original }); } catch { /* Worker died before delivery. */ }
+        }
+        participant.leave();
+      }
       return;
     }
     if (message.method === "notifications/initialized") {
@@ -73,13 +88,16 @@ export async function superviseMcp(dir: string, args = process.argv.slice(2)) {
         const client = init.clientInfo as { name?: unknown } | undefined;
         participant.publish({ harness: identifyHarness(typeof client?.name === "string" ? client.name : "") });
         const current = await start();
+        admitted = false; participant.leave();
         write({ ...current.initialized!, id: message.id });
       } else {
         if (!init) throw new Error("Initialize the MCP connection first");
         const result = await (await start()).request(message.method, message.params, message.id);
+        admitted = false; participant.leave();
         write({ ...result, id: message.id });
       }
     } catch (error) {
+      if (admitted) { admitted = false; participant.leave(); }
       if (!closed) write({ jsonrpc: "2.0", id: message.id, error: { code: -32000, message: error instanceof Error ? error.message : String(error), data: { uncertain: true, retryable: false } } });
     } finally { if (admitted) participant.leave(); }
   }

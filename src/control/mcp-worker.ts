@@ -30,9 +30,11 @@ export class McpWorker {
   #pending = new Map<number, { resolve(message: Message): void; reject(error: Error): void; timer: ReturnType<typeof setTimeout> }>();
   #externalIds = new Map<string | number, number>();
   #dead: Error | null = null;
+  #onExit?: (worker: McpWorker) => void;
   get alive() { return this.#dead === null; }
-  constructor(root: string, args: string[], env: NodeJS.ProcessEnv, notify: (message: Message, worker: McpWorker) => void) {
+  constructor(root: string, args: string[], env: NodeJS.ProcessEnv, notify: (message: Message, worker: McpWorker) => void, onExit?: (worker: McpWorker) => void) {
     this.root = root;
+    this.#onExit = onExit;
     this.child = spawn(process.execPath, [path.join(root, "dist/adapters/mcp/server.js"), ...args], {
       env: { ...env, CODEX_FIREFOX_SUPERVISED: "1" }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true,
     });
@@ -40,7 +42,7 @@ export class McpWorker {
       const pending = typeof message.id === "number" && !message.method ? this.#pending.get(message.id) : undefined;
       if (pending && typeof message.id === "number") {
         clearTimeout(pending.timer); this.#pending.delete(message.id); pending.resolve(message);
-      } else if (message.method) notify(message, this);
+      } else if (message.method && !this.#dead) notify(message, this);
     });
     this.child.stdout?.on("data", chunk => { try { decode(chunk); } catch (error) { this.#fail(error); this.close(); } });
     this.child.stderr?.on("data", chunk => process.stderr.write(chunk));
@@ -49,9 +51,11 @@ export class McpWorker {
     this.child.stdin?.on("error", error => this.#fail(error));
   }
   #fail(error: unknown) {
+    if (this.#dead) return;
     this.#dead = error instanceof Error ? error : new Error(String(error));
     for (const pending of this.#pending.values()) { clearTimeout(pending.timer); pending.reject(this.#dead); }
     this.#pending.clear();
+    this.#onExit?.(this);
   }
   send(message: Message) {
     if (this.#dead) throw this.#dead;
